@@ -2,11 +2,52 @@
 <html lang="ko">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>건빵과 별사탕</title>
+
+  <!-- 앱처럼 보이게 하는 설정 -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#2b3a67">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="건빵">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="icon" href="icon-192.png">
+
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; min-height: 100dvh;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 24px; text-align: center;
+      background: #2b3a67; color: #fff;
+      font-family: -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+      user-select: none; -webkit-user-select: none;
+    }
+    img { width: 180px; height: 180px; border-radius: 40px; }
+    h1 { font-size: 32px; margin: 24px 0 8px; }
+    p { font-size: 18px; margin: 0 0 32px; min-height: 27px; }
+    button {
+      font: inherit; font-size: 20px; font-weight: 700;
+      padding: 16px 40px; border: 0; border-radius: 16px;
+      background: #ffd35c; color: #2b3a67;
+    }
+    button:active { transform: scale(.96); }
+  </style>
 </head>
 <body>
-  <h1>⭐ 건빵과 별사탕</h1>
-  <p>안녕!</p>
+  <img src="icon-512.png" alt="건빵과 별사탕 그림">
+  <h1>건빵과 별사탕</h1>
+  <p id="msg">전국 초등학교를 찾아 떠나자!</p>
+  <button id="start">시작하기</button>
+
+  <script>
+    // 버튼을 누르면 별사탕이 하나씩 늘어나요
+    let count = 0;
+    document.getElementById('start').onclick = function () {
+      count = count + 1;
+      document.getElementById('msg').textContent = '별사탕 ' + count + '개를 모았다!';
+    };
+  </script>
 </body>
 </html>
