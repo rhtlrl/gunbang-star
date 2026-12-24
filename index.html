@@ -96,11 +96,11 @@
     #school-card { min-height: 142px; } /* 별사탕을 눌러도 지도가 안 밀리게 */
     .card b { font-size: 20px; }
     .card span { font-size: 15px; margin-top: 4px; }
-    #play { display: flex; gap: 10px; margin-top: 12px; }
+    #play { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 12px; }
     #game { flex: 1; min-height: 0; width: 100%; max-width: 480px; margin-top: 8px; border-radius: 16px; touch-action: none; }
     #game-screen header h2 { padding-right: 0; }
     #sound { width: 44px; height: 44px; border-radius: 12px; background: #ffffff22; font-size: 20px; }
-    #quiz-start, #game-start {
+    #quiz-start, #game-start, #guns-start {
       font-size: 17px; font-weight: 700; padding: 13px 18px; border-radius: 16px;
       background: #ffffff22; color: #fff;
     }
@@ -109,12 +109,32 @@
     #names { pointer-events: none; }
 
     /* 학교 이름 목록 */
-    #school-list, #quiz-body { flex: 1; min-height: 0; width: 100%; max-width: 560px; overflow-y: auto; margin-top: 8px; }
-    #school-list button {
+    #school-list, #quiz-body, #guns-list, #gun-body, #stories-body { flex: 1; min-height: 0; width: 100%; max-width: 560px; overflow-y: auto; margin-top: 8px; }
+    #school-list button, #guns-list button {
       width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; margin-bottom: 8px;
       padding: 14px 16px; border-radius: 12px; background: #fff; color: var(--sky); font-size: 16px; font-weight: 700;
     }
-    #school-list span { flex: none; font-weight: 400; color: #5b678c; }
+    #school-list span, #guns-list span { flex: none; font-weight: 400; color: #5b678c; }
+
+    /* 총 도감 */
+    #gun-menu { display: flex; gap: 8px; width: 100%; max-width: 560px; margin-top: 8px; }
+    #gun-menu button { flex: 1; padding: 12px 8px; border-radius: 12px; font-size: 16px; font-weight: 700; background: var(--star); color: var(--sky); }
+    #gun-find { width: 100%; max-width: 560px; margin-top: 8px; padding: 10px 14px; font: inherit; font-size: 16px; border: 0; border-radius: 12px; color: var(--sky); background: #fff; user-select: text; -webkit-user-select: text; }
+    #gun-types { width: 100%; max-width: 560px; display: flex; gap: 6px; overflow-x: auto; margin-top: 8px; flex: none; }
+    #gun-types button { flex: none; padding: 10px 13px; border-radius: 12px; font-size: 14px; font-weight: 700; background: #ffffff22; color: #fff; }
+    #gun-types button.on { background: #fff; color: var(--sky); }
+    #gun-count { margin: 8px 0 0; font-size: 14px; }
+    #gun-know { width: 100%; padding: 13px; border-radius: 12px; font-size: 16px; font-weight: 700; background: #eef1fa; color: var(--sky); margin-top: 10px; }
+    #gun-know.on { background: #7fd8a0; color: #12402a; }
+    #stories-body p { margin: 8px 0 0; font-size: 16px; line-height: 1.6; word-break: keep-all; }
+    #stories-body h3 { display: block; line-height: 1.4; }
+    #gun-photo { min-height: 150px; display: flex; align-items: center; justify-content: center; background: #eef1fa; border-radius: 12px; overflow: hidden; color: #5b678c; }
+    #gun-photo img { display: block; width: 100%; max-height: 240px; object-fit: contain; background: #fff; }
+    #gun-body dl { display: grid; grid-template-columns: auto 1fr; gap: 10px 14px; margin: 0; font-size: 16px; line-height: 1.4; }
+    #gun-body dt { font-weight: 700; white-space: nowrap; }
+    #gun-body dd { margin: 0; word-break: keep-all; }
+    #gun-body a { color: #2f5fc4; }
+    #gun-body .safe { background: #ffffff1c; color: #fff; font-size: 14px; line-height: 1.5; word-break: keep-all; }
 
     /* 퀴즈 */
     #quiz-body .box { text-align: center; }
@@ -190,7 +210,7 @@
     <h1>건빵과 별사탕</h1>
     <p>전국 초등학교 6,286곳을 찾아 떠나자!</p>
     <button id="start">시작하기</button>
-    <div id="play"><button id="quiz-start">🧠 상식퀴즈</button><button id="game-start">🚀 우주게임</button></div>
+    <div id="play"><button id="quiz-start">🧠 상식퀴즈</button><button id="game-start">🚀 우주게임</button><button id="guns-start">🎖️ 총 도감</button></div>
   </section>
 
   <section id="korea" class="screen right">
@@ -258,10 +278,38 @@
     <canvas id="game" aria-label="건빵이 별사탕을 쏘는 게임"></canvas>
   </section>
 
+  <section id="guns-screen" class="screen right">
+    <header>
+      <button class="back" aria-label="뒤로">←</button>
+      <h2>세계 총 도감</h2>
+    </header>
+    <div id="gun-menu"><button id="gun-stories">📖 총 이야기</button><button id="gun-quiz">❓ 총 퀴즈</button></div>
+    <input id="gun-find" type="search" placeholder="이름이나 나라로 찾기" aria-label="총 찾기">
+    <div id="gun-types"></div>
+    <p id="gun-count" aria-live="polite"></p>
+    <div id="guns-list"></div>
+  </section>
+
+  <section id="stories-screen" class="screen right">
+    <header>
+      <button class="back" aria-label="뒤로">←</button>
+      <h2>총 이야기</h2>
+    </header>
+    <div id="stories-body"></div>
+  </section>
+
+  <section id="gun-screen" class="screen right">
+    <header>
+      <button class="back" aria-label="뒤로">←</button>
+      <h2 id="gun-title"></h2>
+    </header>
+    <div id="gun-body"></div>
+  </section>
+
   <section id="quiz-screen" class="screen right">
     <header>
       <button class="back" aria-label="뒤로">←</button>
-      <h2>상식퀴즈</h2>
+      <h2 id="quiz-title">상식퀴즈</h2>
     </header>
     <div id="quiz-body"></div>
   </section>
@@ -306,10 +354,11 @@
     </div>
   </section>
 
-  <script src="map-data.js?v=9"></script>
-  <script src="school-data.js?v=9"></script>
-  <script src="quiz-data.js?v=9"></script>
-  <script src="game.js?v=9"></script>
+  <script src="map-data.js?v=11"></script>
+  <script src="school-data.js?v=11"></script>
+  <script src="quiz-data.js?v=11"></script>
+  <script src="game.js?v=11"></script>
+  <script src="gun-data.js?v=11"></script>
   <script>
     const $ = id => document.getElementById(id);
     const NS = 'http://www.w3.org/2000/svg';
@@ -520,16 +569,112 @@
     }
     $('open-list').onclick = () => { drawList(guNow); $('school-list').scrollTop = 0; go('list:' + guNow); };
 
+    // ── 총 도감 (내용은 gun-data.js에) ──
+    const yearOf = g => Number(g.year.match(/\d{4}/)[0]);
+    let known = [], gunType = '전체';
+    try { known = JSON.parse(localStorage.getItem('guns-known')) || []; } catch {}
+    const TYPES = ['전체', '우리나라', ...new Set(GUNS.map(g => g.type))];
+    TYPES.forEach(name => {
+      const b = add('button', name, '', $('gun-types'));
+      b.onclick = () => { gunType = name; drawGuns(); $('guns-list').scrollTop = 0; };
+    });
+    function drawGuns() {
+      const word = $('gun-find').value.trim().toLowerCase().replace(/[\s-]/g, '');
+      [...$('gun-types').children].forEach(b => b.classList.toggle('on', b.textContent === gunType));
+      const list = GUNS.filter(g => (gunType === '전체' || g.type === gunType || g.country.includes(gunType))
+        && (g.name + g.country + g.type).toLowerCase().replace(/[\s-]/g, '').includes(word)).sort((a, b) => yearOf(a) - yearOf(b));
+      $('guns-list').innerHTML = '';
+      list.forEach(g => {
+        const b = add('button', '', '', $('guns-list'));
+        add('b', (known.includes(g.name) ? '⭐ ' : '') + g.name, '', b).style.flex = 1;
+        add('span', g.country + ' · ' + yearOf(g), '', b);
+        b.onclick = () => go('gun:' + GUNS.indexOf(g));
+      });
+      if (!list.length) add('p', '찾는 총이 없어. 다른 이름으로 찾아봐', '', $('guns-list')).style.textAlign = 'center';
+      $('gun-count').textContent = list.length + '가지 · ⭐ 아는 총 ' + GUNS.filter(g => known.includes(g.name)).length + ' / ' + GUNS.length;
+    }
+    $('gun-find').oninput = drawGuns;
+    GUN_STORIES.forEach(([icon, title, words]) => {
+      const box = add('div', '', 'box', $('stories-body'));
+      add('h3', icon + ' ' + title, '', box); add('p', words, '', box);
+    });
+    $('gun-stories').onclick = () => { $('stories-body').scrollTop = 0; go('stories'); };
+
+    // 총 퀴즈: 도감 내용으로 문제를 저절로 만듦
+    function gunQuestions() {
+      const pick = (list, n) => mix([...new Set(list)]).slice(0, n);
+      const one = GUNS.filter(g => !g.country.includes('·'));
+      const nations = one.map(g => g.country), types = GUNS.map(g => g.type);
+      const why = g => g.name + ': ' + g.country + ', ' + g.year + '. ' + g.fact;
+      return mix(GUNS).slice(0, 10).map((g, i) => {
+        if (i % 3 === 0 && one.includes(g)) return ['"' + g.name + '"을(를) 만든 나라는?', [g.country, ...pick(nations.filter(n => n !== g.country && !(/소련|러시아/.test(n) && /소련|러시아/.test(g.country))), 3)], why(g)];
+        if (i % 3 === 1) {
+          const far = GUNS.filter(o => yearOf(o) > yearOf(g) + 5);
+          if (far.length >= 3) return ['이 중에서 가장 먼저 나온 총은?', [g.name, ...pick(far.map(o => o.name), 3)], why(g)];
+        }
+        return ['"' + g.name + '"은(는) 어떤 종류일까?', [g.type, ...pick(types.filter(k => k !== g.type), 3)], why(g)];
+      });
+    }
+    $('gun-quiz').onclick = () => { startQuiz(gunQuestions, '총 퀴즈'); go('quiz'); };
+
+    async function wikiPhoto([lang, title]) {
+      const ask = async q => {
+        const res = await fetch('https://' + lang + '.wikipedia.org/w/api.php?' + new URLSearchParams({ action: 'query', format: 'json', formatversion: 2, origin: '*', redirects: 1, ...q }));
+        return (await res.json()).query.pages[0];
+      };
+      const page = await ask({ titles: title, prop: 'pageimages', piprop: 'thumbnail|name', pithumbsize: 640, pilicense: 'free' });
+      if (!page.thumbnail) return null;
+      const file = await ask({ titles: 'File:' + page.pageimage, prop: 'imageinfo', iiprop: 'url|extmetadata' });
+      const info = file.imageinfo[0], meta = info.extmetadata || {};
+      const plain = m => m ? new DOMParser().parseFromString(m.value, 'text/html').body.textContent.trim().slice(0, 60) : '';
+      return { url: page.thumbnail.source, link: info.descriptionurl, by: [plain(meta.Artist), plain(meta.LicenseShortName)].filter(Boolean).join(', ') };
+    }
+    let gunNow = '';
+    async function drawGun(i) {
+      const g = GUNS[i], body = $('gun-body');
+      gunNow = i; $('gun-title').textContent = g.name; body.innerHTML = ''; body.scrollTop = 0;
+      const pic = add('div', '', 'box', body), photo = add('div', '사진을 가져오는 중...', '', pic), credit = add('p', '', 'note', pic);
+      photo.id = 'gun-photo';
+      const list = add('dl', '', '', add('div', '', 'box', body));
+      [['종류', g.type], ['만든 나라', g.country], ['언제', g.year], ['몇 발', g.rounds], ['무슨 탄', g.ammo], ['용도', g.use], ['쓰는 부대', g.unit], ['크기', g.size]].forEach(([k, v]) => {
+        if (v) { add('dt', k, '', list); add('dd', v, '', list); }
+      });
+      const fact = add('div', '', 'box', body);
+      add('h3', '💡 알고 있었어?', '', fact); add('p', g.fact, '', fact).style.margin = '8px 0 0';
+      const src = add('a', '자료 출처 보기', 'note', fact); src.href = g.src || 'https://en.wikipedia.org/wiki/' + encodeURIComponent(g.wiki[1].replace(/ /g, '_')); src.target = '_blank'; src.rel = 'noopener';
+      add('div', '진짜 총은 훈련받은 군인과 경찰만 다룰 수 있어. 총이나 총알처럼 생긴 걸 발견하면 만지지 말고 어른에게 알리고 112에 신고해줘.', 'box safe', body);
+      const know = add('button', '', '', pic); know.id = 'gun-know';
+      const mark = () => { const on = known.includes(g.name); know.classList.toggle('on', on); know.textContent = on ? '⭐ 아는 총이야!' : '아는 총이면 눌러줘'; };
+      know.onclick = () => {
+        known = known.includes(g.name) ? known.filter(n => n !== g.name) : [...known, g.name];
+        try { localStorage.setItem('guns-known', JSON.stringify(known)); } catch {}
+        mark(); drawGuns();
+      };
+      mark();
+      const none = () => { photo.textContent = '사진을 못 가져왔어'; };
+      try {
+        const p = g.photo ? { url: g.photo } : await wikiPhoto(g.wiki);
+        if (gunNow !== i) return;
+        if (!p) return none();
+        const img = new Image(); img.alt = g.name + ' 사진'; img.onerror = none; img.src = p.url;
+        photo.textContent = ''; photo.append(img);
+        if (p.link) { const a = add('a', '사진: ' + (p.by || '위키미디어 공용'), '', credit); a.href = p.link; a.target = '_blank'; a.rel = 'noopener'; }
+      } catch { if (gunNow === i) none(); }
+    }
+
     // ── 상식퀴즈 (문제는 quiz-data.js에) ──
     const mix = list => { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-    let quiz = [], turnNo = 0, score = 0, lastQuiz = [];
+    let quiz = [], turnNo = 0, score = 0, lastQuiz = [], quizMaker = null, bestKey = 'quiz-best';
     function add(tag, text, cls, parent = $('quiz-body')) {
       const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; parent.append(e); return e;
     }
-    function startQuiz() {
+    function startQuiz(maker = null, title = '상식퀴즈') {
+      quizMaker = maker; bestKey = maker ? 'gun-quiz-best' : 'quiz-best';
+      $('quiz-title').textContent = title; turnNo = 0; score = 0;
+      if (maker) { quiz = maker(); askQuiz(); return; }
       const fresh = QUIZ.filter(q => !lastQuiz.includes(q));  // 바로 전에 나온 문제는 빼기
       quiz = mix(fresh.length >= 10 ? fresh : QUIZ).slice(0, 10); lastQuiz = quiz;
-      turnNo = 0; score = 0; askQuiz();
+      askQuiz();
     }
     function askQuiz() {
       const [question, answers, why] = quiz[turnNo];
@@ -557,14 +702,14 @@
     }
     function endQuiz() {
       let best = 0;
-      try { best = Number(localStorage.getItem('quiz-best')) || 0; if (score > best) localStorage.setItem('quiz-best', score); } catch {}
+      try { best = Number(localStorage.getItem(bestKey)) || 0; if (score > best) localStorage.setItem(bestKey, score); } catch {}
       $('quiz-body').innerHTML = '';
       const box = add('div', '', 'box');
       add('h3', '별사탕 ' + score + '개를 모았어!', '', box);
       add('p', '⭐'.repeat(score) || '다음엔 꼭 모을 수 있어!', 'kids', box);
       add('p', score > best ? '🎉 새 최고 기록!' : '최고 기록은 ' + best + '개야', 'note', box);
-      add('button', '다시 하기', 'answer').onclick = startQuiz;
-      add('button', '처음 화면으로', 'answer').onclick = () => history.back();
+      add('button', '다시 하기', 'answer').onclick = () => startQuiz(quizMaker, $('quiz-title').textContent);
+      add('button', quizMaker ? '도감으로' : '처음 화면으로', 'answer').onclick = () => history.back();
     }
 
     function pickSchool(c) {
@@ -673,11 +818,12 @@
     };
 
     // 화면 넘기기 (휴대폰의 뒤로 가기도 됨)
-    const ORDER = ['home', 'korea', 'sido', 'gu', 'list', 'school', 'quiz', 'game'];
-    const SCREEN = { home: 'home', korea: 'korea', sido: 'sido-screen', gu: 'gu-screen', list: 'list-screen', school: 'school-screen', quiz: 'quiz-screen', game: 'game-screen' };
+    const ORDER = ['home', 'korea', 'sido', 'gu', 'list', 'school', 'game', 'guns', 'stories', 'gun', 'quiz'];
+    const SCREEN = { home: 'home', korea: 'korea', sido: 'sido-screen', gu: 'gu-screen', list: 'list-screen', school: 'school-screen', quiz: 'quiz-screen', game: 'game-screen', guns: 'guns-screen', gun: 'gun-screen', stories: 'stories-screen' };
     function show(state) {  // 예: 'sido:seoul', 'gu:gu11010'
       const [name, id, i] = state.split(':');
       if (name === 'sido') drawSido(id);
+      else if (name === 'gun') drawGun(id);
       else if (id) drawGu(id);
       if (i) drawSchool(id, i);
       if (name === 'game') Game.open(); else Game.close();
@@ -693,7 +839,7 @@
     }
     history.replaceState('home', '');
     // 새 버전이 올라오면 알아서 바꾸기 (첫 화면에 있을 때만)
-    const VERSION = 9;
+    const VERSION = 11;
     async function checkUpdate() {
       if (history.state !== 'home' || !location.protocol.startsWith('http')) return;
       try {
@@ -707,6 +853,7 @@
 
     $('start').onclick = () => go('korea');
     Game.init($('game'));
+    $('guns-start').onclick = () => { drawGuns(); go('guns'); };
     $('game-start').onclick = () => go('game');
     $('sound').onclick = () => { $('sound').textContent = Game.toggleSound() ? '🔊' : '🔇'; };
     $('quiz-start').onclick = () => { startQuiz(); go('quiz'); };
