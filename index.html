@@ -15,7 +15,7 @@
   <link rel="icon" href="icon-192.png">
 
   <style>
-    /* ★ 건영이가 바꿔볼 수 있는 색깔 */
+    /* ★ 마음대로 바꿔볼 수 있는 색깔 */
     :root {
       --sky: #2b3a67;     /* 배경 */
       --land: #e2ab62;    /* 땅 (건빵색) */
@@ -55,27 +55,50 @@
 
     header { width: 100%; max-width: 560px; display: flex; align-items: center; }
     header h2 { flex: 1; text-align: center; font-size: 20px; margin: 0; padding-right: 44px; }
-    #back { width: 44px; height: 44px; font-size: 24px; border-radius: 12px; background: #ffffff22; color: #fff; }
+    .back { width: 44px; height: 44px; font-size: 24px; border-radius: 12px; background: #ffffff22; color: #fff; }
 
-    #map { flex: 1; min-height: 0; width: 100%; max-width: 560px; margin: 8px 0; }
+    .map { flex: 1; min-height: 0; width: 100%; max-width: 560px; margin: 8px 0; }
     .region { cursor: pointer; outline: none; }
     .region path { fill: var(--land); stroke: var(--line); stroke-width: 1; stroke-linejoin: round; }
     .region.on path { fill: var(--pick); }
     .region:focus-visible path { stroke: #fff; stroke-width: 2.5; }
-    #labels text {
+    .labels text {
       font-size: 14px; font-weight: 700; text-anchor: middle; dominant-baseline: central;
       fill: #4a2a0c; stroke: #fff3dc; stroke-width: 3px; paint-order: stroke; stroke-linejoin: round;
     }
-    #labels g { cursor: pointer; }
+    .labels g { cursor: pointer; }
     #inset text { font-size: 10px; fill: #fff; text-anchor: middle; }
 
-    #card {
+    #gu-land { fill: var(--land); stroke: var(--line); stroke-width: 1.5; stroke-linejoin: round; }
+    .candy { cursor: pointer; outline: none; }
+    .candy path { fill: var(--star); stroke: #8a5a00; stroke-width: 1; transition: transform .2s; }
+    .candy.on path { fill: var(--pick); stroke: #8a2346; transform: scale(1.9); }
+    .candy:focus-visible path { stroke: #fff; stroke-width: 2.5; }
+
+    .card {
       width: 100%; max-width: 560px; min-height: 76px; padding: 12px 16px; border-radius: 16px;
       background: #fff; color: var(--sky); text-align: center;
       display: flex; flex-direction: column; justify-content: center;
     }
-    #card b { font-size: 20px; }
-    #card span { font-size: 15px; margin-top: 4px; }
+    .card b { font-size: 20px; }
+    .card span { font-size: 15px; margin-top: 4px; }
+    #enter {
+      margin-top: 10px; padding: 12px; border-radius: 12px; font-weight: 700; font-size: 17px;
+      background: var(--star); color: var(--sky);
+    }
+
+    /* 학교 안 화면 */
+    #school-body { flex: 1; min-height: 0; width: 100%; max-width: 560px; overflow-y: auto; margin-top: 8px; }
+    #house { display: block; width: 100%; max-height: 200px; }
+    #school-name { text-align: center; font-size: 22px; margin: 8px 0 12px; }
+    .box { background: #fff; color: var(--sky); border-radius: 16px; padding: 14px 16px; margin-bottom: 10px; }
+    .box h3 { margin: 0; font-size: 16px; display: flex; justify-content: space-between; align-items: baseline; }
+    .box h3 b { font-size: 24px; }
+    .kids { font-size: 22px; line-height: 1.3; margin-top: 6px; }
+    .note { font-size: 13px; color: #5b678c; margin: 4px 0 0; }
+    .bars { display: flex; align-items: flex-end; gap: 8px; margin-top: 12px; }
+    .bars div { flex: 1; text-align: center; font-size: 13px; }
+    .bars i { display: block; background: var(--land); border-radius: 6px 6px 0 0; margin: 2px 0 4px; min-height: 2px; }
   </style>
 </head>
 <body>
@@ -83,16 +106,16 @@
   <section id="home" class="screen">
     <img src="icon-512.png" alt="건빵과 별사탕 그림">
     <h1>건빵과 별사탕</h1>
-    <p>전국 초등학교를 찾아 떠나자!</p>
+    <p>전국 초등학교 6,286곳을 찾아 떠나자!</p>
     <button id="start">시작하기</button>
   </section>
 
   <section id="korea" class="screen right">
     <header>
-      <button id="back" aria-label="뒤로">←</button>
+      <button class="back" aria-label="뒤로">←</button>
       <h2>어디로 가볼까?</h2>
     </header>
-    <svg id="map" viewBox="0 5 420 565" aria-label="한국 지도">
+    <svg class="map" viewBox="0 5 420 565" aria-label="한국 지도">
       <g id="regions"></g>
       <!-- 울릉도와 독도: 실제로는 더 동쪽에 있어서 상자에 따로 그림 -->
       <g id="inset">
@@ -101,16 +124,73 @@
         <path d="M398 38l3-4 3 4ZM404 39l2.500-3 2.500 3Z" fill="#e2ab62" stroke="#7a4a1e"/>
         <text x="366" y="56">울릉도</text><text x="400" y="56">독도</text>
       </g>
-      <g id="labels"></g>
+      <g id="labels" class="labels"></g>
     </svg>
-    <div id="card" aria-live="polite"></div>
+    <div id="card" class="card" aria-live="polite"></div>
+  </section>
+
+  <section id="seoul-screen" class="screen right">
+    <header>
+      <button class="back" aria-label="뒤로">←</button>
+      <h2>서울 탐험!</h2>
+    </header>
+    <svg class="map" viewBox="0 0 420 348" aria-label="서울 지도">
+      <g id="gu"></g>
+      <g id="gu-labels" class="labels"></g>
+    </svg>
+    <div id="gu-card" class="card" aria-live="polite"></div>
+  </section>
+
+  <section id="gu-screen" class="screen right">
+    <header>
+      <button class="back" aria-label="뒤로">←</button>
+      <h2 id="gu-title"></h2>
+    </header>
+    <svg id="gu-map" class="map" viewBox="0 0 420 500" aria-label="초등학교 지도">
+      <path id="gu-land"/>
+      <g id="candies"></g>
+    </svg>
+    <div id="school-card" class="card" aria-live="polite"></div>
+  </section>
+
+  <section id="school-screen" class="screen right">
+    <header>
+      <button class="back" aria-label="뒤로">←</button>
+      <h2>학교 탐험!</h2>
+    </header>
+    <div id="school-body">
+      <!-- 세모 지붕 학교 -->
+      <svg id="house" viewBox="0 0 300 170" aria-hidden="true">
+        <rect x="0" y="152" width="300" height="18" rx="9" fill="#7cb97a"/>
+        <path d="M150 12L262 82H38Z" fill="#d9634c" stroke="#7a2d1e" stroke-width="3" stroke-linejoin="round"/>
+        <rect x="54" y="82" width="192" height="74" fill="#ffe9c4" stroke="#7a4a1e" stroke-width="3"/>
+        <circle cx="150" cy="56" r="13" fill="#fff" stroke="#7a4a1e" stroke-width="3"/>
+        <path d="M150 48v8h6" fill="none" stroke="#7a4a1e" stroke-width="2.500" stroke-linecap="round"/>
+        <g fill="#9ad4f5" stroke="#7a4a1e" stroke-width="3">
+          <rect x="72" y="98" width="38" height="32"/><rect x="190" y="98" width="38" height="32"/>
+          <path d="M91 98v32M72 114h38M209 98v32M190 114h38"/>
+        </g>
+        <path d="M132 156v-38a18 18 0 0 1 36 0v38Z" fill="#a8692f" stroke="#7a4a1e" stroke-width="3"/>
+      </svg>
+      <h3 id="school-name"></h3>
+      <div class="box">
+        <h3>학생 수 <b id="students"></b></h3>
+        <div id="kids" class="kids" aria-hidden="true"></div>
+        <p class="note" id="kids-note"></p>
+        <div class="bars" id="bars"></div>
+        <p class="note" id="special"></p>
+      </div>
+      <div class="box"><h3>선생님 수 <b id="teachers"></b></h3><p class="note" id="per"></p></div>
+      <div class="box"><h3>학교가 생긴 해 <b id="year"></b></h3><p class="note" id="age"></p></div>
+      <div class="box"><h3>학교를 상징하는 꽃 <span>🌱 준비 중</span></h3></div>
+    </div>
   </section>
 
   <script src="map-data.js"></script>
+  <script src="school-data.js"></script>
   <script>
     const $ = id => document.getElementById(id);
     const NS = 'http://www.w3.org/2000/svg';
-    const HELLO = ['지도를 눌러봐!', '가고 싶은 곳을 골라줘'];
 
     // 글자 위치 (지도에서 겹치지 않게 손으로 맞춘 값)
     const LABEL = {
@@ -127,42 +207,133 @@
       return e;
     }
 
-    function say(title, text) {
-      $('card').innerHTML = '';
+    function say(card, title, text) {
+      $(card).innerHTML = '';
       const b = document.createElement('b'), s = document.createElement('span');
       b.textContent = title; s.textContent = text;
-      $('card').append(b, s);
+      $(card).append(b, s);
     }
 
-    // 지역을 눌렀을 때
-    function pick(region) {
-      document.querySelectorAll('.region').forEach(g => g.classList.toggle('on', g.id === region.id));
-      say(region.name, '이 안의 학교는 곧 만날 수 있어!');
+    // 지도 그리기: 지역 목록을 받아 땅과 글자를 그리고, 누르면 onPick 실행
+    function drawMap(list, landId, labelId, places, onPick) {
+      list.forEach(r => {
+        const g = el('g', { id: r.id, class: 'region', role: 'button', tabindex: 0, 'aria-label': r.name }, $(landId));
+        el('path', { d: r.path }, g);
+        const press = () => {
+          $(landId).querySelectorAll('.region').forEach(o => o.classList.toggle('on', o === g));
+          onPick(r);
+        };
+        g.onclick = press;
+        g.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); press(); } };
+
+        const [x, y] = places[r.id] || [r.x, r.y];
+        const t = el('g', { 'aria-hidden': true }, $(labelId));
+        el('circle', { cx: x, cy: y, r: 15, fill: 'transparent' }, t);  // 작은 곳도 누르기 쉽게
+        el('text', { x, y }, t).textContent = r.short;
+        t.onclick = press;
+      });
     }
 
-    // 지도 그리기
-    REGIONS.forEach(r => {
-      const g = el('g', { id: r.id, class: 'region', role: 'button', tabindex: 0, 'aria-label': r.name }, $('regions'));
-      el('path', { d: r.path }, g);
-      g.onclick = () => pick(r);
-      g.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(r); } };
-
-      const [x, y] = LABEL[r.id];
-      const t = el('g', { 'aria-hidden': true }, $('labels'));
-      el('circle', { cx: x, cy: y, r: 15, fill: 'transparent' }, t);  // 작은 도시도 누르기 쉽게
-      el('text', { x, y }, t).textContent = r.short;
-      t.onclick = () => pick(r);
+    // 한국 지도: 서울을 누르면 서울 안으로!
+    drawMap(REGIONS, 'regions', 'labels', LABEL, r => {
+      if (r.id === 'seoul') { say('card', r.name, '서울 안으로 출발!'); go('seoul'); }
+      else say('card', r.name, '여기는 아직 준비 중이야. 서울을 눌러봐!');
     });
-    say(...HELLO);
+    say('card', '지도를 눌러봐!', '서울은 안으로 들어갈 수 있어');
+
+    // 서울 지도: 구를 누르면 그 구 안으로!
+    drawMap(SEOUL, 'gu', 'gu-labels', {}, r => {
+      say('gu-card', r.name, '초등학교가 ' + GU_SCHOOLS[r.id].schools.length + '개 있어');
+      go('gu:' + r.id);
+    });
+    say('gu-card', '구를 눌러봐!', '서울에는 구가 ' + SEOUL.length + '개 있어');
+
+    // 별사탕 모양 (size: 크기)
+    function candyShape(size) {
+      let d = '';
+      for (let i = 0; i <= 64; i++) {
+        const a = i / 64 * Math.PI * 2, r = size * (1 + .16 * Math.cos(a * 8));
+        d += (i ? 'L' : 'M') + (r * Math.cos(a)).toFixed(1) + ' ' + (r * Math.sin(a)).toFixed(1);
+      }
+      return d + 'Z';
+    }
+
+    // 구 지도: 초등학교를 별사탕으로 뿌리기
+    let candies = [], guNow = '';
+    function drawGu(id) {
+      if (id === guNow) return;  // 학교에서 돌아오면 고른 별사탕 그대로
+      guNow = id;
+      const gu = SEOUL.find(r => r.id === id), data = GU_SCHOOLS[id];
+      $('gu-title').textContent = gu.name.replace('서울 ', '') + ' 탐험!';
+      $('gu-land').setAttribute('d', data.path);
+      $('candies').innerHTML = '';
+      candies = data.schools.map(([name, x, y, kind, year, students, teachers, grades], i) => {
+        const g = el('g', { class: 'candy', transform: `translate(${x} ${y})`, role: 'button', tabindex: 0, 'aria-label': name }, $('candies'));
+        el('path', { d: candyShape(5 + Math.sqrt(students) / 6) }, g);
+        const c = { g, x, y, i, name, kind, year, students, teachers, grades };
+        g.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickSchool(c); } };
+        return c;
+      });
+      say('school-card', '초등학교 ' + candies.length + '개 발견!', '학생이 많을수록 별사탕이 커!');
+    }
+    function pickSchool(c) {
+      candies.forEach(o => o.g.classList.toggle('on', o === c));
+      $('candies').appendChild(c.g);  // 고른 별사탕을 맨 앞으로
+      say('school-card', c.name, c.kind + ' · 학생 ' + c.students.toLocaleString() + '명');
+      const b = document.createElement('button');
+      b.id = 'enter'; b.textContent = '학교로 들어가기';
+      b.onclick = () => go('school:' + guNow + ':' + c.i);
+      $('school-card').append(b);
+    }
+
+    // 학교 안 화면 채우기
+    function drawSchool(guId, i) {
+      const [name, , , , year, students, teachers, grades] = GU_SCHOOLS[guId].schools[i];
+      $('school-name').textContent = name;
+      $('students').textContent = students.toLocaleString() + '명';
+      $('kids').textContent = '🧒'.repeat(Math.max(1, Math.round(students / 100)));
+      $('kids-note').textContent = '🧒 하나가 약 100명이야';
+      const top = Math.max(...grades);
+      $('bars').innerHTML = grades.map((n, k) =>
+        `<div>${n}<i style="height:${Math.round(n / top * 70)}px"></i>${k + 1}학년</div>`).join('');
+      const rest = students - grades.reduce((a, b) => a + b, 0);
+      $('special').textContent = rest ? '전체 학생 수에는 특수학급 등 ' + rest + '명도 들어 있어' : '';
+      $('teachers').textContent = teachers + '명';
+      $('per').textContent = '선생님 1명에 학생이 약 ' + Math.round(students / teachers) + '명';
+      $('year').textContent = year + '년';
+      const age = new Date().getFullYear() - year;
+      $('age').textContent = age > 0 ? '올해로 ' + age + '살이야' : '올해 생긴 학교야';
+      $('school-body').scrollTop = 0;
+    }
+    // 별사탕이 작으니까, 누른 곳에서 가장 가까운 학교를 골라줌
+    $('gu-map').onclick = e => {
+      const m = $('gu-map').getScreenCTM();
+      const x = (e.clientX - m.e) / m.a, y = (e.clientY - m.f) / m.d;
+      let best = null, min = 28 / m.a;
+      candies.forEach(c => { const d = Math.hypot(c.x - x, c.y - y); if (d < min) { min = d; best = c; } });
+      if (best) pickSchool(best);
+    };
 
     // 화면 넘기기 (휴대폰의 뒤로 가기도 됨)
-    function show(name) {
-      $('home').classList.toggle('left', name === 'korea');
-      $('korea').classList.toggle('right', name !== 'korea');
+    const ORDER = ['home', 'korea', 'seoul', 'gu', 'school'];
+    const SCREEN = { home: 'home', korea: 'korea', seoul: 'seoul-screen', gu: 'gu-screen', school: 'school-screen' };
+    function show(state) {  // 예: 'seoul', 'gu:gu11010'
+      const [name, id, i] = state.split(':');
+      if (id) drawGu(id);
+      if (i) drawSchool(id, i);
+      const now = ORDER.indexOf(name);
+      ORDER.forEach((n, i) => {
+        $(SCREEN[n]).classList.toggle('left', i < now);
+        $(SCREEN[n]).classList.toggle('right', i > now);
+      });
+    }
+    function go(name) {
+      if (history.state === name) return;
+      history.pushState(name, ''); show(name);
     }
     history.replaceState('home', '');
-    $('start').onclick = () => { history.pushState('korea', ''); show('korea'); };
-    $('back').onclick = () => history.back();
+    $('start').onclick = () => go('korea');
+    document.querySelectorAll('.back').forEach(b => b.onclick = () => history.back());
     window.onpopstate = e => show(e.state || 'home');
   </script>
 </body>
