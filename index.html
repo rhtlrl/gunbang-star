@@ -93,8 +93,12 @@
     #school-card { min-height: 142px; } /* 별사탕을 눌러도 지도가 안 밀리게 */
     .card b { font-size: 20px; }
     .card span { font-size: 15px; margin-top: 4px; }
-    #quiz-start {
-      margin-top: 12px; font-size: 18px; font-weight: 700; padding: 13px 28px; border-radius: 16px;
+    #play { display: flex; gap: 10px; margin-top: 12px; }
+    #game { flex: 1; min-height: 0; width: 100%; max-width: 480px; margin-top: 8px; border-radius: 16px; touch-action: none; }
+    #game-screen header h2 { padding-right: 0; }
+    #sound { width: 44px; height: 44px; border-radius: 12px; background: #ffffff22; font-size: 20px; }
+    #quiz-start, #game-start {
+      font-size: 17px; font-weight: 700; padding: 13px 18px; border-radius: 16px;
       background: #ffffff22; color: #fff;
     }
     #gu-screen header h2 { padding-right: 0; }
@@ -183,7 +187,7 @@
     <h1>건빵과 별사탕</h1>
     <p>전국 초등학교 6,286곳을 찾아 떠나자!</p>
     <button id="start">시작하기</button>
-    <button id="quiz-start">🧠 상식퀴즈</button>
+    <div id="play"><button id="quiz-start">🧠 상식퀴즈</button><button id="game-start">🚀 우주게임</button></div>
   </section>
 
   <section id="korea" class="screen right">
@@ -241,6 +245,15 @@
     <div id="school-list"></div>
   </section>
 
+  <section id="game-screen" class="screen right">
+    <header>
+      <button class="back" aria-label="뒤로">←</button>
+      <h2>건빵 우주대작전</h2>
+      <button id="sound" aria-label="소리 켜고 끄기">🔊</button>
+    </header>
+    <canvas id="game" aria-label="건빵이 별사탕을 쏘는 게임"></canvas>
+  </section>
+
   <section id="quiz-screen" class="screen right">
     <header>
       <button class="back" aria-label="뒤로">←</button>
@@ -289,9 +302,10 @@
     </div>
   </section>
 
-  <script src="map-data.js?v=7"></script>
-  <script src="school-data.js?v=7"></script>
-  <script src="quiz-data.js?v=7"></script>
+  <script src="map-data.js?v=8"></script>
+  <script src="school-data.js?v=8"></script>
+  <script src="quiz-data.js?v=8"></script>
+  <script src="game.js?v=8"></script>
   <script>
     const $ = id => document.getElementById(id);
     const NS = 'http://www.w3.org/2000/svg';
@@ -639,13 +653,14 @@
     };
 
     // 화면 넘기기 (휴대폰의 뒤로 가기도 됨)
-    const ORDER = ['home', 'korea', 'sido', 'gu', 'list', 'school', 'quiz'];
-    const SCREEN = { home: 'home', korea: 'korea', sido: 'sido-screen', gu: 'gu-screen', list: 'list-screen', school: 'school-screen', quiz: 'quiz-screen' };
+    const ORDER = ['home', 'korea', 'sido', 'gu', 'list', 'school', 'quiz', 'game'];
+    const SCREEN = { home: 'home', korea: 'korea', sido: 'sido-screen', gu: 'gu-screen', list: 'list-screen', school: 'school-screen', quiz: 'quiz-screen', game: 'game-screen' };
     function show(state) {  // 예: 'sido:seoul', 'gu:gu11010'
       const [name, id, i] = state.split(':');
       if (name === 'sido') drawSido(id);
       else if (id) drawGu(id);
       if (i) drawSchool(id, i);
+      if (name === 'game') Game.open(); else Game.close();
       const now = ORDER.indexOf(name);
       ORDER.forEach((n, i) => {
         $(SCREEN[n]).classList.toggle('left', i < now);
@@ -658,7 +673,7 @@
     }
     history.replaceState('home', '');
     // 새 버전이 올라오면 알아서 바꾸기 (첫 화면에 있을 때만)
-    const VERSION = 7;
+    const VERSION = 8;
     async function checkUpdate() {
       if (history.state !== 'home' || !location.protocol.startsWith('http')) return;
       try {
@@ -671,6 +686,9 @@
     document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
 
     $('start').onclick = () => go('korea');
+    Game.init($('game'));
+    $('game-start').onclick = () => go('game');
+    $('sound').onclick = () => { $('sound').textContent = Game.toggleSound() ? '🔊' : '🔇'; };
     $('quiz-start').onclick = () => { startQuiz(); go('quiz'); };
     document.querySelectorAll('.back').forEach(b => b.onclick = () => history.back());
     window.onpopstate = e => show(e.state || 'home');
