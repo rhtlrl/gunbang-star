@@ -14,7 +14,7 @@
   <link rel="apple-touch-icon" href="icon-180.png">
   <link rel="icon" href="icon-192.png">
 
-  <link rel="stylesheet" href="extra.css?v=12">
+  <link rel="stylesheet" href="extra.css?v=13">
   <style>
     /* ★ 마음대로 바꿔볼 수 있는 색깔 */
     :root {
@@ -143,6 +143,11 @@
     .answer:disabled { background: #cdd4ea; color: #5b678c; }
     .answer.good:disabled { background: #7fd8a0; color: #12402a; }
     .answer.bad:disabled { background: var(--pick); color: #6b1530; }
+    #classes div { display: grid; grid-template-columns: 48px 1fr auto; gap: 8px; align-items: center; padding: 7px 0; border-top: 1px solid #e6eaf5; font-size: 14px; }
+    #classes div:first-child { border-top: 0; }
+    #classes span { display: flex; flex-wrap: wrap; gap: 3px; }
+    #classes i { width: 11px; height: 11px; border-radius: 3px; background: var(--land); border: 1px solid var(--line); }
+    #classes em { font-style: normal; color: #5b678c; font-size: 13px; }
     #enter {
       margin-top: 10px; padding: 12px; border-radius: 12px; font-weight: 700; font-size: 17px;
       background: var(--star); color: var(--sky);
@@ -332,6 +337,11 @@
         <div class="bars" id="bars"></div>
         <p class="note" id="special"></p>
       </div>
+      <div class="box">
+        <h3>반 수 <b id="class-total"></b></h3>
+        <div id="classes"></div>
+        <p class="note" id="class-note"></p>
+      </div>
       <div class="box"><h3>선생님 수 <b id="teachers"></b></h3><p class="note" id="per"></p></div>
       <div class="box">
         <h3>급식 🍚</h3>
@@ -354,13 +364,13 @@
     </div>
   </section>
 
-  <script src="map-data.js?v=12"></script>
-  <script src="school-data.js?v=12"></script>
-  <script src="quiz-data.js?v=12"></script>
-  <script src="game.js?v=12"></script>
-  <script src="gun-data.js?v=12"></script>
-  <script src="army-data.js?v=12"></script>
-  <script src="place-data.js?v=12"></script>
+  <script src="map-data.js?v=13"></script>
+  <script src="school-data.js?v=13"></script>
+  <script src="quiz-data.js?v=13"></script>
+  <script src="game.js?v=13"></script>
+  <script src="gun-data.js?v=13"></script>
+  <script src="army-data.js?v=13"></script>
+  <script src="place-data.js?v=13"></script>
   <script>
     const $ = id => document.getElementById(id);
     const emit = (type, detail) => document.dispatchEvent(new CustomEvent('app:' + type, { detail }));  // extra.js에 알려주기
@@ -743,7 +753,7 @@
 
     // 학교 안 화면 채우기
     function drawSchool(guId, i) {
-      const [name, , , , year, students, teachers, grades] = GU_SCHOOLS[guId].schools[i];
+      const [name, , , , year, students, teachers, grades, classes, classTotal] = GU_SCHOOLS[guId].schools[i];
       $('school-name').textContent = name;
       emit('school', { gu: guId, name });
       const none = students === null;  // 학생 수 자료가 없는 학교
@@ -757,6 +767,12 @@
         `<div>${n}<i style="height:${Math.round(n / top * 70)}px"></i>${k + 1}학년</div>`).join('');
       const rest = none ? 0 : students - grades.reduce((a, b) => a + b, 0);
       $('special').textContent = rest ? '전체 학생 수에는 특수학급 등 ' + rest + '명도 들어 있어' : '';
+      // 반: 학년마다 반 하나를 네모 하나로
+      $('class-total').textContent = none ? '자료 없음' : classTotal + '개';
+      $('classes').innerHTML = none ? '' : classes.map((c, k) =>
+        `<div><b>${k + 1}학년</b><span>${c ? '<i></i>'.repeat(c) : ''}</span><em>${c ? c + '개 반 · 약 ' + Math.round(grades[k] / c) + '명씩' : grades[k] ? '다른 학년과 함께' : '없음'}</em></div>`).join('');
+      const extraClass = none ? 0 : classTotal - classes.reduce((a, b) => a + b, 0);
+      $('class-note').textContent = extraClass > 0 ? '전체 반 수에는 특수학급 등 ' + extraClass + '개도 들어 있어' : '';
       $('per').textContent = (students && teachers ? '선생님 1명에 학생이 약 ' + Math.max(1, Math.round(students / teachers)) + '명 ' : '') + '(남녀 구별은 준비 중)';
       $('year').textContent = year + '년';
       const age = new Date().getFullYear() - year;
@@ -861,7 +877,7 @@
     }
     history.replaceState('home', '');
     // 새 버전이 올라오면 알아서 바꾸기 (첫 화면에 있을 때만)
-    const VERSION = 12;
+    const VERSION = 13;
     async function checkUpdate() {
       if (history.state !== 'home' || !location.protocol.startsWith('http')) return;
       try {
@@ -895,6 +911,6 @@
       });
     }
   </script>
-  <script src="extra.js?v=12"></script>
+  <script src="extra.js?v=13"></script>
 </body>
 </html>
