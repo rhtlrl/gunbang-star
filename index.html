@@ -45,7 +45,7 @@
     @media (prefers-reduced-motion: reduce) { .screen { transition: none; } }
 
     #home { justify-content: center; text-align: center; }
-    #home img { width: 180px; height: 180px; }
+    #home-art { width: 100%; max-width: 320px; }
     #home h1 { font-size: 32px; margin: 24px 0 8px; }
     #home p { font-size: 18px; margin: 0 0 32px; }
     #start {
@@ -99,12 +99,50 @@
     .bars { display: flex; align-items: flex-end; gap: 8px; margin-top: 12px; }
     .bars div { flex: 1; text-align: center; font-size: 13px; }
     .bars i { display: block; background: var(--land); border-radius: 6px 6px 0 0; margin: 2px 0 4px; min-height: 2px; }
+    .stats { width: 100%; max-width: 560px; display: flex; gap: 8px; margin-bottom: 8px; }
+    .stats div { flex: 1; text-align: center; font-size: 13px; padding: 8px 2px; border-radius: 12px; background: #ffffff1c; }
+    .stats b { display: block; font-size: 15px; margin-top: 2px; color: var(--star); }
+
+    /* 급식 */
+    .day { display: flex; align-items: center; justify-content: space-between; margin: 10px 0 6px; font-weight: 700; }
+    .day button { width: 44px; height: 44px; border-radius: 12px; background: #eef1fa; color: var(--sky); font-size: 18px; }
+    #menu { list-style: none; margin: 0; padding: 0; min-height: 60px; text-align: center; line-height: 1.7; font-size: 16px; }
+    #menu small { color: #5b678c; margin-left: 4px; }
+
+    /* 학교 꽃: 흔들흔들 */
+    #flower { display: block; width: 90px; height: 100px; margin: 4px auto; }
+    #flower g { transform-origin: 45px 98px; animation: sway 2s ease-in-out infinite alternate; }
+    @keyframes sway { from { transform: rotate(-9deg); } to { transform: rotate(9deg); } }
+    @media (prefers-reduced-motion: reduce) { #flower g { animation: none; } }
+    #flower-name {
+      display: block; width: 100%; padding: 10px; font: inherit; font-size: 16px; text-align: center;
+      border: 2px solid #cdd4ea; border-radius: 12px; color: var(--sky); background: #fff;
+      user-select: text; -webkit-user-select: text;
+    }
   </style>
 </head>
 <body>
 
   <section id="home" class="screen">
-    <img src="icon-512.png" alt="건빵과 별사탕 그림">
+    <svg id="home-art" viewBox="0 0 300 180" role="img" aria-label="세모 지붕 학교와 건빵">
+      <g id="house-art">
+        <rect x="0" y="152" width="300" height="18" rx="9" fill="#7cb97a"/>
+        <path d="M150 12L262 82H38Z" fill="#d9634c" stroke="#7a2d1e" stroke-width="3" stroke-linejoin="round"/>
+        <rect x="54" y="82" width="192" height="74" fill="#ffe9c4" stroke="#7a4a1e" stroke-width="3"/>
+        <circle cx="150" cy="56" r="13" fill="#fff" stroke="#7a4a1e" stroke-width="3"/>
+        <path d="M150 48v8h6" fill="none" stroke="#7a4a1e" stroke-width="2.500" stroke-linecap="round"/>
+        <g fill="#9ad4f5" stroke="#7a4a1e" stroke-width="3">
+          <rect x="72" y="98" width="38" height="32"/><rect x="190" y="98" width="38" height="32"/>
+          <path d="M91 98v32M72 114h38M209 98v32M190 114h38"/>
+        </g>
+        <path d="M132 156v-38a18 18 0 0 1 36 0v38Z" fill="#a8692f" stroke="#7a4a1e" stroke-width="3"/>
+      </g>
+      <g transform="translate(232 112)" stroke="#7a4a1e" stroke-width="2.500">
+        <rect width="58" height="52" rx="11" fill="#e2ab62"/>
+        <path d="M21 33q8 8 16 0" fill="none" stroke="#5a3515" stroke-linecap="round"/>
+        <g stroke="none"><circle cx="19" cy="22" r="4" fill="#5a3515"/><circle cx="39" cy="22" r="4" fill="#5a3515"/><circle cx="11" cy="32" r="4" fill="#f08f6b"/><circle cx="47" cy="32" r="4" fill="#f08f6b"/></g>
+      </g>
+    </svg>
     <h1>건빵과 별사탕</h1>
     <p>전국 초등학교 6,286곳을 찾아 떠나자!</p>
     <button id="start">시작하기</button>
@@ -126,6 +164,9 @@
       </g>
       <g id="labels" class="labels"></g>
     </svg>
+    <div class="stats">
+      <div>🏫 학교<b>6,286곳</b></div><div>🧒 학생<b>2,219,370명</b></div><div>🧑‍🏫 선생님<b>146,679명</b></div>
+    </div>
     <div id="card" class="card" aria-live="polite"></div>
   </section>
 
@@ -161,16 +202,7 @@
     <div id="school-body">
       <!-- 세모 지붕 학교 -->
       <svg id="house" viewBox="0 0 300 170" aria-hidden="true">
-        <rect x="0" y="152" width="300" height="18" rx="9" fill="#7cb97a"/>
-        <path d="M150 12L262 82H38Z" fill="#d9634c" stroke="#7a2d1e" stroke-width="3" stroke-linejoin="round"/>
-        <rect x="54" y="82" width="192" height="74" fill="#ffe9c4" stroke="#7a4a1e" stroke-width="3"/>
-        <circle cx="150" cy="56" r="13" fill="#fff" stroke="#7a4a1e" stroke-width="3"/>
-        <path d="M150 48v8h6" fill="none" stroke="#7a4a1e" stroke-width="2.500" stroke-linecap="round"/>
-        <g fill="#9ad4f5" stroke="#7a4a1e" stroke-width="3">
-          <rect x="72" y="98" width="38" height="32"/><rect x="190" y="98" width="38" height="32"/>
-          <path d="M91 98v32M72 114h38M209 98v32M190 114h38"/>
-        </g>
-        <path d="M132 156v-38a18 18 0 0 1 36 0v38Z" fill="#a8692f" stroke="#7a4a1e" stroke-width="3"/>
+        <use href="#house-art"/>
       </svg>
       <h3 id="school-name"></h3>
       <div class="box">
@@ -181,8 +213,24 @@
         <p class="note" id="special"></p>
       </div>
       <div class="box"><h3>선생님 수 <b id="teachers"></b></h3><p class="note" id="per"></p></div>
+      <div class="box">
+        <h3>급식 🍚</h3>
+        <div class="day"><button id="prev-day" aria-label="하루 전">◀</button><span id="meal-day"></span><button id="next-day" aria-label="다음 날">▶</button></div>
+        <ul id="menu" aria-live="polite"></ul>
+        <p class="note" id="menu-note"></p>
+      </div>
       <div class="box"><h3>학교가 생긴 해 <b id="year"></b></h3><p class="note" id="age"></p></div>
-      <div class="box"><h3>학교를 상징하는 꽃 <span>🌱 준비 중</span></h3></div>
+      <div class="box">
+        <h3>학교를 상징하는 꽃</h3>
+        <svg id="flower" viewBox="0 0 90 100" aria-hidden="true"><g>
+          <path d="M45 98V48" stroke="#4d9a55" stroke-width="5"/>
+          <path d="M45 84q-22-2-26-20q22 0 26 20ZM45 78q22-2 26-20q-22 0-26 20Z" fill="#7cb97a"/>
+          <g fill="#ff9ebb" style="animation:none"><circle cx="45" cy="14" r="11"/><circle cx="60" cy="25" r="11"/><circle cx="54" cy="42" r="11"/><circle cx="36" cy="42" r="11"/><circle cx="30" cy="25" r="11"/></g>
+          <circle cx="45" cy="29" r="9" fill="#ffd35c"/>
+        </g></svg>
+        <input id="flower-name" maxlength="12" placeholder="무슨 꽃인지 찾아서 적어줘" aria-label="학교 꽃 이름">
+        <p class="note">적은 꽃 이름은 이 휴대폰에만 저장돼</p>
+      </div>
     </div>
   </section>
 
@@ -239,7 +287,7 @@
       if (r.id === 'seoul') { say('card', r.name, '서울 안으로 출발!'); go('seoul'); }
       else say('card', r.name, '여기는 아직 준비 중이야. 서울을 눌러봐!');
     });
-    say('card', '지도를 눌러봐!', '서울은 안으로 들어갈 수 있어');
+    say('card', '지도를 눌러봐!', '위 숫자는 우리나라 초등학교 전체야');
 
     // 서울 지도: 구를 누르면 그 구 안으로!
     drawMap(SEOUL, 'gu', 'gu-labels', {}, r => {
@@ -299,12 +347,77 @@
       const rest = students - grades.reduce((a, b) => a + b, 0);
       $('special').textContent = rest ? '전체 학생 수에는 특수학급 등 ' + rest + '명도 들어 있어' : '';
       $('teachers').textContent = teachers + '명';
-      $('per').textContent = '선생님 1명에 학생이 약 ' + Math.round(students / teachers) + '명';
+      $('per').textContent = '선생님 1명에 학생이 약 ' + Math.round(students / teachers) + '명 (남자·여자 선생님 수는 준비 중)';
       $('year').textContent = year + '년';
       const age = new Date().getFullYear() - year;
       $('age').textContent = age > 0 ? '올해로 ' + age + '살이야' : '올해 생긴 학교야';
       $('school-body').scrollTop = 0;
+
+      // 꽃 이름 불러오기, 적으면 저장
+      const key = 'flower:' + guId + ':' + name;
+      try { $('flower-name').value = localStorage.getItem(key) || ''; } catch { $('flower-name').value = ''; }
+      $('flower-name').oninput = e => { try { localStorage.setItem(key, e.target.value); } catch {} };
+
+      // 급식: 오늘부터 보여주기
+      school = { name, gu: SEOUL.find(r => r.id === guId).name.replace('서울 ', '') };
+      mealDate = new Date();
+      showMeal();
     }
+
+    // ── 급식 (나이스 교육정보 개방 포털에서 그때그때 불러옴) ──
+    const NEIS = 'https://open.neis.go.kr/hub/';
+    let school = null, mealDate = new Date(), mealTurn = 0;
+    const codes = {};  // 한 번 찾은 학교 번호는 기억
+
+    async function neis(what, query) {
+      const q = new URLSearchParams({ Type: 'json', pIndex: 1, pSize: 5, ATPT_OFCDC_SC_CODE: 'B10', ...query });
+      const res = await fetch(NEIS + what + '?' + q);
+      if (!res.ok) throw new Error(res.status);
+      const data = await res.json();
+      if (data[what]) return data[what][1].row;
+      if (data.RESULT && data.RESULT.CODE === 'INFO-200') return [];  // 자료 없음
+      throw new Error('급식 서버 오류');
+    }
+    async function schoolCode(s) {
+      const key = s.gu + s.name;
+      if (!codes[key]) {
+        const rows = await neis('schoolInfo', { SCHUL_NM: s.name });
+        const hit = rows.find(r => r.SCHUL_NM === s.name && (r.ORG_RDNMA || '').includes(s.gu));
+        if (!hit) return null;
+        codes[key] = hit.SD_SCHUL_CODE;
+      }
+      return codes[key];
+    }
+    function menuLine(food, allergy) {
+      const li = document.createElement('li'); li.textContent = food;
+      if (allergy) { const s = document.createElement('small'); s.textContent = allergy; li.append(s); }
+      $('menu').append(li);
+    }
+    async function showMeal() {
+      const turn = ++mealTurn, d = mealDate;
+      $('meal-day').textContent = (d.getMonth() + 1) + '월 ' + d.getDate() + '일 (' + '일월화수목금토'[d.getDay()] + ')';
+      $('menu').textContent = '급식표를 가져오는 중...'; $('menu-note').textContent = '';
+      const two = n => String(n).padStart(2, '0');
+      try {
+        const code = await schoolCode(school);
+        const rows = code ? await neis('mealServiceDietInfo', { SD_SCHUL_CODE: code, MLSV_YMD: '' + d.getFullYear() + two(d.getMonth() + 1) + two(d.getDate()) }) : [];
+        if (turn !== mealTurn) return;  // 그 사이 다른 날을 눌렀으면 무시
+        const lunch = rows.find(r => r.MMEAL_SC_NM === '중식') || rows[0];
+        $('menu').textContent = '';
+        if (!lunch) { menuLine('이날은 급식 정보가 없어'); return; }
+        lunch.DDISH_NM.split(/<br\s*\/?>/i).forEach(line => {
+          const m = line.trim().match(/^(.*?)\s*(\([\d.\s]+\))?$/);
+          if (m && m[1]) menuLine(m[1], m[2]);
+        });
+        $('menu-note').textContent = (lunch.CAL_INFO || '') + ' · 괄호 숫자는 알레르기 번호야';
+      } catch {
+        if (turn !== mealTurn) return;
+        $('menu').textContent = ''; menuLine('지금은 급식표를 못 가져왔어. 인터넷을 확인해줘');
+      }
+    }
+    function moveDay(n) { mealDate = new Date(mealDate.getFullYear(), mealDate.getMonth(), mealDate.getDate() + n); showMeal(); }
+    $('prev-day').onclick = () => moveDay(-1);
+    $('next-day').onclick = () => moveDay(1);
     // 별사탕이 작으니까, 누른 곳에서 가장 가까운 학교를 골라줌
     $('gu-map').onclick = e => {
       const m = $('gu-map').getScreenCTM();
