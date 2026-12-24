@@ -1,0 +1,76 @@
+/* 추가 기능 화면 꾸미기 */
+#wallet { align-self: flex-end; flex: none; min-height: 44px; padding: 0 16px; border-radius: 22px; background: #ffffff22; color: #fff; font-weight: 700; font-size: 17px; }
+#home-art { flex: none; max-width: 270px !important; margin-top: auto; }
+#home h1 { font-size: 30px !important; margin: 12px 0 4px !important; }
+#home p { font-size: 15px !important; margin: 0 0 14px !important; }
+#start { width: 100%; max-width: 420px; flex: none; }
+#tiles { width: 100%; max-width: 420px; flex: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0 auto; padding-bottom: 8px; }
+#tiles button { min-height: 72px; padding: 8px 4px; border-radius: 16px; background: #ffffff22; color: #fff; font-size: 14px; font-weight: 700; word-break: keep-all; }
+#tiles i { display: block; font-style: normal; font-size: 24px; line-height: 1.25; }
+#home-buddy { cursor: pointer; }
+.head-btn { width: 44px; height: 44px; flex: none; border-radius: 12px; background: var(--star); font-size: 20px; color: var(--sky); }
+#korea header h2, #book-title { padding-right: 0; }
+#guns-screen header::after { content: ''; width: 44px; }
+
+.page { flex: 1; min-height: 0; width: 100%; max-width: 560px; overflow-y: auto; margin-top: 8px; }
+.page .box { text-align: center; }
+.page .box h3 { display: block; font-size: 19px; line-height: 1.45; word-break: keep-all; }
+.page .box p { margin: 6px 0 0; line-height: 1.5; word-break: keep-all; }
+.big { display: block; width: 100%; padding: 14px; margin-bottom: 10px; border-radius: 14px; background: var(--star); color: var(--sky); font-size: 17px; font-weight: 700; }
+.big.soft { background: #ffffff22; color: #fff; }
+.search { width: 100%; padding: 13px 14px; margin-bottom: 8px; font: inherit; font-size: 16px; border: 0; border-radius: 12px; background: #fff; color: var(--sky); user-select: text; -webkit-user-select: text; }
+.found { width: 100%; display: flex; gap: 10px; align-items: center; justify-content: space-between; text-align: left; padding: 13px 14px; margin-bottom: 8px; border-radius: 12px; background: #fff; color: var(--sky); font-size: 16px; font-weight: 700; }
+.found span { font-size: 13px; font-weight: 400; color: #5b678c; text-align: right; }
+
+/* 별사탕 받을 때 */
+#toast { position: fixed; left: 50%; top: calc(16px + env(safe-area-inset-top)); transform: translate(-50%, -90px); transition: transform .3s; background: #fff; color: var(--sky); font-weight: 700; padding: 12px 20px; border-radius: 24px; box-shadow: 0 4px 16px #0006; z-index: 9; pointer-events: none; white-space: nowrap; }
+#toast.on { transform: translate(-50%, 0); }
+@media (prefers-reduced-motion: reduce) { #toast { transition: none; } }
+
+/* 건빵 꾸미기 */
+#dress-view { display: block; width: 180px; height: 170px; margin: 0 auto; }
+.shop { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 6px 0 16px; }
+.shop button { background: #fff; color: var(--sky); border-radius: 14px; padding: 6px 4px 10px; font-size: 13px; font-weight: 700; border: 3px solid transparent; }
+.shop button.on { border-color: var(--pick); }
+.shop svg { display: block; width: 88px; max-width: 100%; height: 80px; margin: 0 auto; }
+.shop small { display: block; font-weight: 400; color: #5b678c; margin-top: 2px; }
+.page h4 { margin: 4px 0 0; font-size: 16px; }
+
+/* 정복 지도 */
+.region.been path { fill: #7fd8a0; }
+.region.been.on path { fill: var(--pick); }
+.bar { height: 14px; border-radius: 7px; background: #dfe4f3; overflow: hidden; margin-top: 10px; }
+.bar i { display: block; height: 100%; background: #4fc47a; }
+.badges { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; }
+.badges span { padding: 6px 10px; border-radius: 12px; background: #eef1fa; color: #5b678c; font-size: 13px; }
+.badges span.on { background: #ffd35c; color: #2b3a67; font-weight: 700; }
+#conquest-map { display: block; width: 100%; height: 44vh; }
+
+/* 위치 맞히기 */
+#where-map { flex: 1; min-height: 0; width: 100%; max-width: 560px; margin: 6px 0; cursor: crosshair; }
+#where-map path { fill: var(--land); stroke: var(--line); }
+#where-card { width: 100%; max-width: 560px; min-height: 128px; flex: none; background: #fff; color: var(--sky); border-radius: 16px; padding: 12px 16px; text-align: center; display: flex; flex-direction: column; justify-content: center; }
+#where-card b { font-size: 18px; word-break: keep-all; }
+#where-card p { margin: 4px 0 0; font-size: 15px; }
+#where-card .big { margin: 10px 0 0; padding: 11px; }
+
+/* 학교 대결 */
+.versus { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+.versus button { min-height: 92px; padding: 10px; border-radius: 16px; font-weight: 700; font-size: 16px; color: #fff; word-break: keep-all; }
+.versus button small { display: block; font-weight: 400; margin-top: 4px; }
+.versus button:first-child, .round .l { background: #2f7fe0; }
+.versus button:last-child, .round .r { background: #d6457a; }
+.round { background: #fff; color: var(--sky); border-radius: 14px; padding: 10px 14px; margin-bottom: 8px; font-size: 14px; text-align: center; }
+.round div { display: flex; justify-content: space-between; font-size: 18px; margin-bottom: 6px; }
+.round b.win::after { content: ' 👑'; }
+.round section { display: flex; gap: 3px; height: 10px; }
+.round section i { border-radius: 5px; min-width: 4px; }
+
+/* 둘이 퀴즈 */
+.players { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+.players div { padding: 12px; border-radius: 14px; text-align: center; font-weight: 700; opacity: .45; color: #fff; }
+.players div:first-child { background: #2f7fe0; } .players div:last-child { background: #d6457a; }
+.players div.on { opacity: 1; outline: 3px solid #fff; outline-offset: -3px; }
+.days { display: flex; justify-content: center; gap: 6px; margin-top: 12px; }
+.days span { width: 38px; padding: 6px 0; border-radius: 10px; background: #eef1fa; font-size: 12px; color: #5b678c; }
+.days span.on { background: #ffd35c; color: #2b3a67; font-weight: 700; }
