@@ -80,9 +80,12 @@
     #chips button { flex: none; padding: 11px 14px; border-radius: 12px; font-size: 15px; font-weight: 700; background: var(--star); color: var(--sky); }
 
     #gu-land { fill: var(--land); stroke: var(--line); stroke-width: 1.5; stroke-linejoin: round; }
+    #legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 10px; margin-top: 8px; font-size: 12px; }
+    #legend span { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+    #legend i, #school-list i { width: 12px; height: 12px; border-radius: 50%; border: 1px solid #3a2412; flex: none; }
     .candy { cursor: pointer; outline: none; }
-    .candy path { fill: var(--star); stroke: #8a5a00; stroke-width: 1; vector-effect: non-scaling-stroke; }
-    .candy.on path { fill: var(--pick); stroke: #8a2346; stroke-width: 2; }
+    .candy path { stroke: #3a2412; stroke-width: 1; vector-effect: non-scaling-stroke; }
+    .candy.on path { stroke: #ff2f7d; stroke-width: 4; }
     .candy:focus-visible path { stroke: #fff; stroke-width: 2.5; }
 
     .card {
@@ -108,7 +111,7 @@
     /* 학교 이름 목록 */
     #school-list, #quiz-body { flex: 1; min-height: 0; width: 100%; max-width: 560px; overflow-y: auto; margin-top: 8px; }
     #school-list button {
-      width: 100%; display: flex; justify-content: space-between; gap: 12px; text-align: left; margin-bottom: 8px;
+      width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; margin-bottom: 8px;
       padding: 14px 16px; border-radius: 12px; background: #fff; color: var(--sky); font-size: 16px; font-weight: 700;
     }
     #school-list span { flex: none; font-weight: 400; color: #5b678c; }
@@ -230,6 +233,7 @@
       <h2 id="gu-title"></h2>
       <button id="open-list">목록</button>
     </header>
+    <div id="legend" aria-label="별사탕 색깔이 뜻하는 학생 수"></div>
     <div class="mapbox">
       <svg id="gu-map" class="map" aria-label="초등학교 지도"><path id="gu-land"/><g id="gu-notes" class="labels"></g><g id="candies"></g><g id="names" class="labels"></g></svg>
       <div class="zoom"><button aria-label="크게">＋</button><button aria-label="작게">－</button></div>
@@ -302,10 +306,10 @@
     </div>
   </section>
 
-  <script src="map-data.js?v=8"></script>
-  <script src="school-data.js?v=8"></script>
-  <script src="quiz-data.js?v=8"></script>
-  <script src="game.js?v=8"></script>
+  <script src="map-data.js?v=9"></script>
+  <script src="school-data.js?v=9"></script>
+  <script src="quiz-data.js?v=9"></script>
+  <script src="game.js?v=9"></script>
   <script>
     const $ = id => document.getElementById(id);
     const NS = 'http://www.w3.org/2000/svg';
@@ -426,6 +430,20 @@
       sidoZoom.reset(sido.h);
     }
 
+    // ★ 학생 수에 따른 별사탕 색깔 (몇 명부터, 색깔, 설명)
+    const COLORS = [
+      [0, '#ffffff', '100명 미만'],
+      [100, '#ffe14d', '100~'],
+      [300, '#4fc47a', '300~'],
+      [600, '#2f7fe0', '600~'],
+      [1000, '#7a35c9', '1000명~']
+    ];
+    const colorOf = n => n === null ? '#9aa0ab' : COLORS.filter(c => n >= c[0]).pop()[1];
+    COLORS.forEach(([, color, words]) => {
+      const s = document.createElement('span'), dot = document.createElement('i');
+      dot.style.background = color; s.append(dot, words); $('legend').append(s);
+    });
+
     // 별사탕 모양 (size: 크기)
     function candyShape(size, x, y) {
       let d = '';
@@ -448,13 +466,13 @@
       $('candies').innerHTML = '';
       candies = data.schools.map(([name, x, y, kind, year, students, teachers, grades], i) => {
         const g = el('g', { class: 'candy', role: 'button', tabindex: 0, 'aria-label': name }, $('candies'));
-        const shape = el('path', {}, g);
-        const size = (5 + Math.sqrt(students || 0) / 6) * small;
+        const shape = el('path', { fill: colorOf(students) }, g);
+        const size = 9 * small;
         const c = { g, shape, size, x, y, i, name, kind, year, students, teachers, grades };
         g.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickSchool(c); } };
         return c;
       });
-      say('school-card', '초등학교 ' + candies.length + '개 발견!', '학생이 많을수록 별사탕이 커!');
+      say('school-card', '초등학교 ' + candies.length + '개 발견!', '별사탕 색깔이 학생 수를 알려줘!');
       picked = null; nameK = 0;
       guZoom.reset(data.h);
     }
@@ -462,12 +480,12 @@
       const s = n.replace('초등학교', '초');
       return /대학교/.test(s) ? s : s.replace(/^(서울|대구|인천)(?=[가-힣]{2,}초)/, '');
     };
-    // 별사탕과 학교 이름을 배치: 겹치지 않는 이름만 보이고, 확대하면 더 많이 보임
+    // 고른 별사탕이 맨 앞에 오게 그리고 이름을 배치: 겹치지 않는 이름만 보이고, 확대하면 더 많이 보임
     function arrange() {
       const k = nameK, boxes = [];
       const hit = b => boxes.some(o => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]);
       candies.forEach(c => {
-        c.r = c.size * k * (c === picked ? 1.45 : 1);
+        c.r = c.size * k * (c === picked ? 1.5 : 1);
         c.shape.setAttribute('d', candyShape(c.r, c.x, c.y));
         const e = c.r * .8;
         boxes.push([c.x - e, c.y - e, c.x + e, c.y + e]);
@@ -493,8 +511,10 @@
       $('school-list').innerHTML = '';
       data.schools.map((s, i) => [s[0], s[5], i]).sort((a, b) => a[0].localeCompare(b[0], 'ko')).forEach(([name, students, i]) => {
         const b = document.createElement('button'), s = document.createElement('span');
-        b.textContent = name; s.textContent = students === null ? '' : students.toLocaleString() + '명';
-        b.append(s); b.onclick = () => go('school:' + id + ':' + i);
+        const dot = document.createElement('i'), n = document.createElement('b');
+        dot.style.background = colorOf(students); n.textContent = name; n.style.flex = 1;
+        s.textContent = students === null ? '자료 없음' : students.toLocaleString() + '명';
+        b.append(dot, n, s); b.onclick = () => go('school:' + id + ':' + i);
         $('school-list').append(b);
       });
     }
@@ -549,7 +569,7 @@
 
     function pickSchool(c) {
       candies.forEach(o => o.g.classList.toggle('on', o === c));
-      picked = c; arrange();
+      picked = c; $('candies').append(c.g); arrange();
       say('school-card', c.name, c.kind + (c.students === null ? '' : ' · 학생 ' + c.students.toLocaleString() + '명'));
       const b = document.createElement('button');
       b.id = 'enter'; b.textContent = '학교로 들어가기';
@@ -673,7 +693,7 @@
     }
     history.replaceState('home', '');
     // 새 버전이 올라오면 알아서 바꾸기 (첫 화면에 있을 때만)
-    const VERSION = 8;
+    const VERSION = 9;
     async function checkUpdate() {
       if (history.state !== 'home' || !location.protocol.startsWith('http')) return;
       try {
