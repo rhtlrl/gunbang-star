@@ -8,7 +8,14 @@ const FEATURES = {
   duel: true,      // 둘이 하는 퀴즈
   daily: true,     // 오늘의 도전
   dress: true,     // 건빵 꾸미기
-  myFoe: true      // 게임에 내가 그린 적 넣기
+  myFoe: true,     // 게임에 내가 그린 적 넣기
+  mine: true,      // 우리 학교 (급식과 시간표)
+  record: true,    // 전국 기록실
+  run: true,       // 건빵 달리기
+  match: true,     // 짝 맞추기
+  more: true,      // 더 많은 학교는?
+  world: true,     // 세계 나라 도감
+  badge: true      // 배지 모으기
 };
 
 // ★ 건빵 꾸미기 물건: [자리, 이름, 별사탕 값, 그림]. 그림 가운데가 건빵 한가운데예요
@@ -46,23 +53,24 @@ const SLOTS = { hat: '모자', eyes: '안경', cape: '등에 다는 것', ship: 
     ORDER.splice(ORDER.indexOf(before), 0, name); SCREEN[name] = s.id; if (open) OPEN[name] = open;
     return s;
   }
-  function tile(icon, words, press) {
-    const b = add('button', '', '', $('tiles')); add('i', icon, '', b); b.append(words); b.onclick = press; return b;
+  function tile(icon, words, press, group = 'play', color = 1, small = '') {
+    const b = add('button', '', '', $('tiles')); b.dataset.group = group; b.dataset.color = color;
+    add('i', icon, '', b); add('b', words, '', b); if (small) add('small', small, '', b); b.onclick = press; return b;
   }
   const page = name => $(name + '-page');
   const clear = e => { e.innerHTML = ''; e.scrollTop = 0; return e; };
 
   // ── 별사탕 지갑 ──
-  let stars = load('stars', 0), timer = 0;
+  let stars = load('stars', 0), timer = 0, total = load('stars-total', stars);
+  const say2 = words => { toast.textContent = words; toast.classList.add('on'); clearTimeout(timer); timer = setTimeout(() => toast.classList.remove('on'), 1800); };
   const wallet = document.createElement('button'), toast = document.createElement('div');
   wallet.id = 'wallet'; toast.id = 'toast'; toast.setAttribute('role', 'status');
-  $('home-in').prepend(wallet); document.body.append(toast);
+  $('scene').append(wallet); document.body.append(toast);
   const showStars = () => { wallet.textContent = '⭐ ' + stars.toLocaleString(); };
   function earn(n, why) {
     if (n <= 0) return;
-    stars += n; save('stars', stars); showStars();
-    toast.textContent = '⭐ +' + n + '  ' + why; toast.classList.add('on');
-    clearTimeout(timer); timer = setTimeout(() => toast.classList.remove('on'), 1800);
+    stars += n; total += n; save('stars', stars); save('stars-total', total); showStars(); emit('earn', total);
+    say2('⭐ +' + n + '  ' + why);
   }
   showStars();
 
@@ -116,7 +124,7 @@ const SLOTS = { hat: '모자', eyes: '안경', cape: '등에 다는 것', ship: 
         b.append(name); add('small', worn ? '입고 있어' : has ? '입어 보기' : '⭐ ' + price, '', b);
         b.onclick = () => {
           if (!has) {
-            if (stars < price) { toast.textContent = '별사탕이 ' + (price - stars) + '개 더 필요해'; toast.classList.add('on'); clearTimeout(timer); timer = setTimeout(() => toast.classList.remove('on'), 1800); return; }
+            if (stars < price) { say2('별사탕이 ' + (price - stars) + '개 더 필요해'); return; }
             stars -= price; save('stars', stars); showStars(); owned.push(id); save('dress-owned', owned);
           }
           if (worn) delete wearing[slot]; else wearing[slot] = id;
@@ -226,6 +234,7 @@ const SLOTS = { hat: '모자', eyes: '안경', cape: '등에 다는 것', ship: 
     const n = Math.max(0, (km <= 25 ? 3 : km <= 60 ? 2 : km <= 120 ? 1 : 0) - (wq.hint ? 1 : 0));
     got += n; round++;
     const card = clear($('where-card'));
+    emit(n ? 'ding' : 'wrong');
     add('b', km <= 25 ? '딱 맞혔어!' : km <= 60 ? '아주 가까워!' : km <= 120 ? '비슷했어!' : '조금 멀었어', '', card);
     add('p', wq.s.name + '는 ' + wq.s.where + '에 있어. ' + km + 'km 차이! ' + '⭐'.repeat(n), '', card);
     const b = add('button', round < 5 ? '다음 학교' : '결과 보기', 'big', card);
@@ -284,7 +293,7 @@ const SLOTS = { hat: '모자', eyes: '안경', cape: '등에 다는 것', ship: 
     const buttons = mix(answers).map(a => {
       const b = add('button', a, 'answer', body);
       b.onclick = () => {
-        const right = a === answers[0]; if (right) duel.score[who]++;
+        const right = a === answers[0]; if (right) duel.score[who]++; emit(right ? 'ding' : 'wrong');
         buttons.forEach(o => { o.disabled = true; if (o.textContent === answers[0]) o.classList.add('good'); }); if (!right) b.classList.add('bad');
         const r = add('div', '', 'box', body);
         add('h3', right ? '딩동댕!' : '아쉬워! 정답은 ' + answers[0], '', r); add('p', why, '', r);
@@ -298,7 +307,7 @@ const SLOTS = { hat: '모자', eyes: '안경', cape: '등에 다는 것', ship: 
   function endDuel() {
     const body = clear(page('duel')), [a, b] = duel.score; duelTop(body, a > b ? 0 : b > a ? 1 : -1);
     const box = add('div', '', 'box', body);
-    add('h3', a === b ? '비겼어! 둘 다 대단해' : (a > b ? '💙 파랑' : '❤️ 빨강') + ' 승리!', '', box); add('p', '둘이 같이 해서 별사탕 5개!', '', box); earn(5, '둘이 퀴즈');
+    add('h3', a === b ? '비겼어! 둘 다 대단해' : (a > b ? '💙 파랑' : '❤️ 빨강') + ' 승리!', '', box); add('p', '둘이 같이 해서 별사탕 5개!', '', box); earn(5, '둘이 퀴즈'); emit('done', 'duel'); emit('win');
     add('button', '한 판 더', 'big', body).onclick = startDuel;
   }
 
@@ -352,11 +361,17 @@ const SLOTS = { hat: '모자', eyes: '안경', cape: '등에 다는 것', ship: 
     if (data) add('button', '원래 지우개로 돌리기', 'big soft', body).onclick = () => { save('my-foe', null); usePicture(null); drawFoePage(); };
   }
 
-  // ── 첫 화면 버튼 ──
-  if (FEATURES.army) tile('🪖', '탱크·비행기·배', () => go('book:army'));
-  if (FEATURES.where) tile('📍', '위치 맞히기', () => go('where'));
-  if (FEATURES.conquest) tile('🗺️', '정복 지도', () => go('conquest'));
-  if (FEATURES.battle) tile('⚖️', '학교 대결', () => go('battle'));
-  if (FEATURES.duel) tile('👨‍👦', '둘이 퀴즈', () => go('duel'));
-  if (FEATURES.daily) tile('📅', '오늘의 도전', () => go('daily'));
+  // ── 첫 화면 버튼 ── (묶음: go 탐험, play 놀이, book 도감, me 내 건빵)
+  if (FEATURES.where) tile('📍', '위치 맞히기', () => go('where'), 'go', 4, '이 학교는 어디?');
+  if (FEATURES.conquest) tile('🚩', '정복 지도', () => go('conquest'), 'go', 5, '229곳을 채워봐');
+  if (FEATURES.battle) tile('⚖️', '학교 대결', () => go('battle'), 'go', 6, '두 학교 비교');
+  if (FEATURES.daily) tile('📅', '오늘의 도전', () => go('daily'), 'play', 5, '매일 새 문제 3개');
+  if (FEATURES.duel) tile('👨‍👦', '둘이 퀴즈', () => go('duel'), 'play', 6, '번갈아 풀기');
+  if (FEATURES.army) tile('🪖', '탱크·비행기·배', () => go('book:army'), 'book', 5, '68가지');
+  if (FEATURES.dress) tile('👒', '건빵 꾸미기', () => go('dress'), 'me', 1, '별사탕으로 사기');
+  if (FEATURES.myFoe) tile('🎨', '내가 그린 적', () => go('foe'), 'me', 4, '우주게임에 넣기');
+
+  // plus.js에서 같이 쓰는 도구
+  window.App = { load, save, on, screen, tile, page, clear, earn, say: say2, searchBox, schools, sidoShort, BODY, partsOf, drawBuddy,
+    get wearing() { return FEATURES.dress ? wearing : {}; }, get total() { return total; }, get stars() { return stars; }, get been() { return been; }, get owned() { return owned; }, get days() { return days; } };
 })();

@@ -14,7 +14,8 @@
   <link rel="apple-touch-icon" href="icon-180.png">
   <link rel="icon" href="icon-192.png">
 
-  <link rel="stylesheet" href="extra.css?v=13">
+  <link rel="preload" href="jua.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="extra.css?v=14">
   <style>
     /* ★ 마음대로 바꿔볼 수 있는 색깔 */
     :root {
@@ -44,16 +45,6 @@
     .screen.right { transform: translateX(100%); visibility: hidden; }
     .screen.left  { transform: translateX(-100%); visibility: hidden; }
     @media (prefers-reduced-motion: reduce) { .screen { transition: none; } }
-
-    #home { text-align: center; padding-left: 0; padding-right: 0; }
-    #home-in { width: 100%; height: 100%; overflow-y: auto; display: flex; flex-direction: column; align-items: center; padding: 0 16px; }
-    #home-art { width: 100%; max-width: 320px; }
-    #home h1 { font-size: 32px; margin: 24px 0 8px; }
-    #home p { font-size: 18px; margin: 0 0 32px; }
-    #start {
-      font-size: 20px; font-weight: 700; padding: 16px 40px; border-radius: 16px;
-      background: var(--star); color: var(--sky);
-    }
 
     header { width: 100%; max-width: 560px; display: flex; align-items: center; }
     header h2 { flex: 1; text-align: center; font-size: 20px; margin: 0; padding-right: 44px; }
@@ -186,13 +177,20 @@
       user-select: text; -webkit-user-select: text;
     }
   </style>
+  <link rel="stylesheet" href="plus.css?v=14">
 </head>
 <body>
 
   <section id="home" class="screen">
     <div id="home-in">
-    <svg id="home-art" viewBox="0 0 300 180" role="img" aria-label="세모 지붕 학교와 건빵">
-      <g id="house-art">
+      <div id="scene">
+        <svg id="home-art" viewBox="0 0 390 230" preserveAspectRatio="xMidYMax slice" role="img" aria-label="세모 지붕 학교와 건빵">
+          <defs><linearGradient id="sky" x2="0" y2="1"><stop id="sky-top" stop-color="#5fb4f0"/><stop id="sky-low" offset="1" stop-color="#cdeefc"/></linearGradient></defs>
+          <rect width="390" height="230" fill="url(#sky)"/>
+          <g id="sky-things"></g>
+          <path id="hill-far" d="M0 178Q70 132 150 168T300 158T390 172V230H0Z" fill="#8fd08a"/>
+          <path id="hill-near" d="M0 200Q110 178 210 194T390 190V230H0Z" fill="#6cb868"/>
+          <g transform="translate(12 74) scale(.76)"><g id="house-art">
         <rect x="0" y="152" width="300" height="18" rx="9" fill="#7cb97a"/>
         <path d="M150 12L262 82H38Z" fill="#d9634c" stroke="#7a2d1e" stroke-width="3" stroke-linejoin="round"/>
         <rect x="54" y="82" width="192" height="74" fill="#ffe9c4" stroke="#7a4a1e" stroke-width="3"/>
@@ -203,17 +201,21 @@
           <path d="M91 98v32M72 114h38M209 98v32M190 114h38"/>
         </g>
         <path d="M132 156v-38a18 18 0 0 1 36 0v38Z" fill="#a8692f" stroke="#7a4a1e" stroke-width="3"/>
-      </g>
-      <g id="home-buddy" transform="translate(258 136) scale(1.75)"></g>
-    </svg>
-    <h1>건빵과 별사탕</h1>
-    <p>전국 초등학교 6,286곳을 찾아 떠나자!</p>
-    <button id="start">🗺️ 학교 탐험</button>
-    <div id="tiles">
-      <button id="quiz-start"><i>🧠</i>상식퀴즈</button>
-      <button id="game-start"><i>🚀</i>우주게임</button>
-      <button id="guns-start"><i>🎖️</i>총 도감</button>
-    </div>
+      </g></g>
+          <g id="scene-extra"></g>
+          <g transform="translate(322 180) scale(1.75)"><g id="buddy-move"><g id="home-buddy"></g></g></g>
+          <g id="weather"></g>
+        </svg>
+        <h1>건빵과 별사탕</h1>
+        <button id="bubble" aria-live="polite"></button>
+      </div>
+      <div id="mine-card"></div>
+      <button id="start" data-group="go"><i>🗺️</i><span><b>학교 탐험</b><small>전국 초등학교 6,286곳을 찾아 떠나자!</small></span></button>
+      <div id="tiles">
+        <button id="quiz-start" data-group="play" data-color="1"><i>🧠</i><b>상식퀴즈</b><small>120문제 중 10개</small></button>
+        <button id="game-start" data-group="play" data-color="2"><i>🚀</i><b>우주게임</b><small>별사탕 발사!</small></button>
+        <button id="guns-start" data-group="book" data-color="3"><i>🎖️</i><b>총 도감</b><small>97가지</small></button>
+      </div>
     </div>
   </section>
 
@@ -330,6 +332,7 @@
         <use href="#house-art"/>
       </svg>
       <h3 id="school-name"></h3>
+      <button id="set-mine"></button>
       <div class="box">
         <h3>학생 수 <b id="students"></b></h3>
         <div id="kids" class="kids" aria-hidden="true"></div>
@@ -349,6 +352,7 @@
         <ul id="menu" aria-live="polite"></ul>
         <p class="note" id="menu-note"></p>
       </div>
+      <div class="box" id="school-times"></div>
       <div class="box"><h3>학교가 생긴 해 <b id="year"></b></h3><p class="note" id="age"></p></div>
       <div class="box">
         <h3>학교를 상징하는 꽃</h3>
@@ -364,13 +368,14 @@
     </div>
   </section>
 
-  <script src="map-data.js?v=13"></script>
-  <script src="school-data.js?v=13"></script>
-  <script src="quiz-data.js?v=13"></script>
-  <script src="game.js?v=13"></script>
-  <script src="gun-data.js?v=13"></script>
-  <script src="army-data.js?v=13"></script>
-  <script src="place-data.js?v=13"></script>
+  <script src="map-data.js?v=14"></script>
+  <script src="school-data.js?v=14"></script>
+  <script src="quiz-data.js?v=14"></script>
+  <script src="game.js?v=14"></script>
+  <script src="gun-data.js?v=14"></script>
+  <script src="army-data.js?v=14"></script>
+  <script src="world-data.js?v=14"></script>
+  <script src="place-data.js?v=14"></script>
   <script>
     const $ = id => document.getElementById(id);
     const emit = (type, detail) => document.dispatchEvent(new CustomEvent('app:' + type, { detail }));  // extra.js에 알려주기
@@ -590,7 +595,7 @@
       army: { title: '탱크·비행기·배 도감', thing: '탈것', items: ARMY, stories: ARMY_STORIES, safe: '진짜 탱크와 전투기는 용산 전쟁기념관 야외 전시장에서 볼 수 있어!',
         rows: g => [['빠르기', g.speed], ['무기', g.weapon], ['타는 사람', g.crew], ['크기', g.size], ['하는 일', g.use], ['쓰는 곳', g.unit]] }
     };
-    const yearOf = g => Number(g.year.match(/\d{4}/)[0]);
+    const yearOf = g => Number((g.year || '0000').match(/\d{4}/)[0]);
     let bookId = '', book = null, known = [], bookType = '전체';
     function openBook(id) {
       if (bookId !== id) {
@@ -598,7 +603,7 @@
         try { known = JSON.parse(localStorage.getItem(id + '-known')) || []; } catch { known = []; }
         $('book-title').textContent = book.title;
         $('gun-types').innerHTML = '';
-        ['전체', '우리나라', ...new Set(book.items.map(g => g.type))].forEach(name => {
+        ['전체', ...(book.items[0].country ? ['우리나라'] : []), ...new Set(book.items.map(g => g.type))].forEach(name => {
           add('button', name, '', $('gun-types')).onclick = () => { bookType = name; drawBook(); $('guns-list').scrollTop = 0; };
         });
         $('stories-body').innerHTML = '';
@@ -612,16 +617,19 @@
     function drawBook() {
       const flat = s => s.toLowerCase().replace(/[\s-]/g, ''), word = flat($('gun-find').value);
       [...$('gun-types').children].forEach(b => b.classList.toggle('on', b.textContent === bookType));
-      const list = book.items.filter(g => (bookType === '전체' || g.type === bookType || g.country.includes(bookType))
-        && flat(g.name + g.country + g.type).includes(word)).sort((a, b) => yearOf(a) - yearOf(b));
+      const list = book.items.filter(g => (bookType === '전체' || g.type === bookType || (g.country || '').includes(bookType))
+        && flat(g.name + (g.country || '') + g.type + (g.capital || '')).includes(word)).sort((a, b) => book.order ? book.order(a, b) : yearOf(a) - yearOf(b));
       $('guns-list').innerHTML = '';
       list.forEach(g => {
         const b = add('button', '', '', $('guns-list'));
-        add('b', (known.includes(g.name) ? '⭐ ' : '') + g.name, '', b).style.flex = 1;
-        add('span', (g.country.length > 9 ? '여러 나라' : g.country) + ' · ' + yearOf(g), '', b);
+        const pic = add('i', g.flag || '', 'thumb', b); if (g.flag) pic.classList.add('flag'); else pic.dataset.wiki = (g.pic || g.wiki).join('|');
+        const words = add('div', '', 'words', b);
+        add('b', (known.includes(g.name) ? '⭐ ' : '') + g.name, '', words);
+        add('span', book.sub ? book.sub(g) : (g.country.length > 9 ? '여러 나라' : g.country) + ' · ' + yearOf(g), '', words);
         b.onclick = () => go('item:' + bookId + ':' + book.items.indexOf(g));
       });
       if (!list.length) add('p', '찾는 게 없어. 다른 이름으로 찾아봐', '', $('guns-list')).style.textAlign = 'center';
+      emit('book', bookId);
       $('gun-count').textContent = list.length + '가지 · ⭐ 아는 ' + book.thing + ' ' + book.items.filter(g => known.includes(g.name)).length + ' / ' + book.items.length;
     }
     $('gun-find').oninput = drawBook;
@@ -642,7 +650,7 @@
         return ['"' + g.name + '"은(는) 어떤 종류일까?', [g.type, ...pick(types.filter(k => k !== g.type), 3)], why(g)];
       });
     }
-    $('gun-quiz').onclick = () => { const items = book.items; startQuiz(() => bookQuestions(items), book.thing + ' 퀴즈', bookId + '-quiz-best'); go('quiz'); };
+    $('gun-quiz').onclick = () => { const items = book.items, make = book.quiz || bookQuestions; startQuiz(() => make(items), book.thing + ' 퀴즈', bookId + '-quiz-best'); go('quiz'); };
 
     async function wikiPhoto([lang, title]) {
       const ask = async q => {
@@ -664,12 +672,12 @@
       const pic = add('div', '', 'box', body), photo = add('div', '사진을 가져오는 중...', '', pic), credit = add('p', '', 'note', pic);
       photo.id = 'gun-photo';
       const list = add('dl', '', '', add('div', '', 'box', body));
-      [['종류', g.type], ['만든 나라', g.country], ['언제', g.year], ...book.rows(g)].forEach(([k, v]) => {
+      [...(book.head ? [] : [['종류', g.type], ['만든 나라', g.country], ['언제', g.year]]), ...book.rows(g)].forEach(([k, v]) => {
         if (v) { add('dt', k, '', list); add('dd', v, '', list); }
       });
       const fact = add('div', '', 'box', body);
       add('h3', '💡 알고 있었어?', '', fact); add('p', g.fact, '', fact).style.margin = '8px 0 0';
-      const src = add('a', '자료 출처 보기', 'note', fact); src.href = g.src || 'https://en.wikipedia.org/wiki/' + encodeURIComponent(g.wiki[1].replace(/ /g, '_')); src.target = '_blank'; src.rel = 'noopener';
+      const src = add('a', '자료 출처 보기', 'note', fact); const page = g.wiki || ['ko', g.name]; src.href = g.src || 'https://' + page[0] + '.wikipedia.org/wiki/' + encodeURIComponent(page[1].replace(/ /g, '_')); src.target = '_blank'; src.rel = 'noopener';
       add('div', book.safe, 'box safe', body);
       const know = add('button', '', '', pic); know.id = 'gun-know';
       const mark = () => { const on = known.includes(g.name); know.classList.toggle('on', on); know.textContent = on ? '⭐ 아는 거야!' : '이미 알고 있으면 눌러줘'; };
@@ -679,9 +687,10 @@
         mark(); drawBook();
       };
       mark();
+      if (g.flag) { photo.textContent = g.flag; photo.className = 'flag'; return; }
       const none = () => { photo.textContent = '사진을 못 가져왔어'; };
       try {
-        const p = g.photo ? { url: g.photo } : await wikiPhoto(g.wiki);
+        const p = g.photo ? { url: g.photo } : await wikiPhoto(g.pic || g.wiki);
         if (gunNow !== now) return;
         if (!p) return none();
         const img = new Image(); img.alt = g.name + ' 사진'; img.onerror = none; img.src = p.url;
@@ -708,13 +717,16 @@
       const [question, answers, why] = quiz[turnNo];
       $('quiz-body').innerHTML = ''; $('quiz-body').scrollTop = 0;
       const box = add('div', '', 'box');
+      const bar = add('div', '', 'bar', box); add('i', '', '', bar).style.width = (turnNo + 1) / quiz.length * 100 + '%';
       add('p', (turnNo + 1) + ' / ' + quiz.length + '   ⭐ ' + score, 'note', box);
-      add('h3', question, '', box);
+      const flag = question.match(/^(\p{RI}\p{RI})\s*(.*)$/u);
+      if (flag) add('div', flag[1], 'big-flag', box);
+      add('h3', flag ? flag[2] : question, '', box);
       const buttons = mix(answers).map(a => {
         const b = add('button', a, 'answer');
         b.onclick = () => {
           const right = a === answers[0];
-          if (right) { score++; emit('right', bestKey); }
+          if (right) { score++; emit('right', bestKey); } else emit('wrong');
           buttons.forEach(o => { o.disabled = true; if (o.textContent === answers[0]) o.classList.add('good'); });
           if (!right) b.classList.add('bad');
           const result = add('div', '', 'box');
@@ -731,7 +743,7 @@
     function endQuiz() {
       let best = 0;
       try { best = Number(localStorage.getItem(bestKey)) || 0; if (score > best) localStorage.setItem(bestKey, score); } catch {}
-      emit('quizend', bestKey);
+      emit('quizend', bestKey); emit('quizscore', { key: bestKey, score, all: quiz.length });
       $('quiz-body').innerHTML = '';
       const box = add('div', '', 'box');
       add('h3', '별사탕 ' + score + '개를 모았어!', '', box);
@@ -755,7 +767,7 @@
     function drawSchool(guId, i) {
       const [name, , , , year, students, teachers, grades, classes, classTotal] = GU_SCHOOLS[guId].schools[i];
       $('school-name').textContent = name;
-      emit('school', { gu: guId, name });
+      emit('school', { gu: guId, name, i: +i });
       const none = students === null;  // 학생 수 자료가 없는 학교
       $('students').textContent = none ? '자료 없음' : students.toLocaleString() + '명';
       $('teachers').textContent = none ? '자료 없음' : teachers + '명';
@@ -795,8 +807,8 @@
     let school = null, mealDate = new Date(), mealTurn = 0;
     const codes = {};  // 한 번 찾은 학교 번호는 기억
 
-    async function neis(what, query) {
-      const q = new URLSearchParams({ Type: 'json', pIndex: 1, pSize: 5, ATPT_OFCDC_SC_CODE: school.office, ...query });
+    async function neis(what, query, office = school.office) {
+      const q = new URLSearchParams({ Type: 'json', pIndex: 1, pSize: 5, ATPT_OFCDC_SC_CODE: office, ...query });
       const res = await fetch(NEIS + what + '?' + q);
       if (!res.ok) throw new Error(res.status);
       const data = await res.json();
@@ -807,7 +819,7 @@
     async function schoolCode(s) {
       const key = s.office + s.gu + s.name;
       if (!codes[key]) {
-        const rows = await neis('schoolInfo', { SCHUL_NM: s.name });
+        const rows = await neis('schoolInfo', { SCHUL_NM: s.name, SCHUL_KND_SC_NM: '초등학교' }, s.office);
         const hit = rows.find(r => r.SCHUL_NM === s.name && s.gu.split('·').some(g => (r.ORG_RDNMA || '').includes(g)));
         if (!hit) return null;
         codes[key] = hit.SD_SCHUL_CODE;
@@ -822,6 +834,7 @@
     async function showMeal() {
       const turn = ++mealTurn, d = mealDate;
       $('meal-day').textContent = (d.getMonth() + 1) + '월 ' + d.getDate() + '일 (' + '일월화수목금토'[d.getDay()] + ')';
+      emit('mealday', d);
       $('menu').textContent = '급식표를 가져오는 중...'; $('menu-note').textContent = '';
       const two = n => String(n).padStart(2, '0');
       try {
@@ -877,7 +890,7 @@
     }
     history.replaceState('home', '');
     // 새 버전이 올라오면 알아서 바꾸기 (첫 화면에 있을 때만)
-    const VERSION = 13;
+    const VERSION = 14;
     async function checkUpdate() {
       if (history.state !== 'home' || !location.protocol.startsWith('http')) return;
       try {
@@ -903,7 +916,7 @@
       navigator.serviceWorker.register('sw.js').catch(() => {});
       window.addEventListener('load', async () => {
         try {
-          const files = ['./', 'manifest.json', 'icon-180.png', 'icon-192.png', 'icon-512.png',
+          const files = ['./', 'jua.woff2', 'manifest.json', 'icon-180.png', 'icon-192.png', 'icon-512.png',
             ...[...document.querySelectorAll('script[src], link[rel=stylesheet]')].map(e => e.src || e.href)];
           const box = await caches.open('gunbang');
           for (const f of files) if (f === './' || !await box.match(f)) await box.add(f);
@@ -911,6 +924,8 @@
       });
     }
   </script>
-  <script src="extra.js?v=13"></script>
+  <script src="extra.js?v=14"></script>
+  <script src="run.js?v=14"></script>
+  <script src="plus.js?v=14"></script>
 </body>
 </html>

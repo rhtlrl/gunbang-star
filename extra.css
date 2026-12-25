@@ -1,13 +1,4 @@
 /* 추가 기능 화면 꾸미기 */
-#wallet { align-self: flex-end; flex: none; min-height: 44px; padding: 0 16px; border-radius: 22px; background: #ffffff22; color: #fff; font-weight: 700; font-size: 17px; }
-#home-art { flex: none; max-width: 270px !important; margin-top: auto; }
-#home h1 { font-size: 30px !important; margin: 12px 0 4px !important; }
-#home p { font-size: 15px !important; margin: 0 0 14px !important; }
-#start { width: 100%; max-width: 420px; flex: none; }
-#tiles { width: 100%; max-width: 420px; flex: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0 auto; padding-bottom: 8px; }
-#tiles button { min-height: 72px; padding: 8px 4px; border-radius: 16px; background: #ffffff22; color: #fff; font-size: 14px; font-weight: 700; word-break: keep-all; }
-#tiles i { display: block; font-style: normal; font-size: 24px; line-height: 1.25; }
-#home-buddy { cursor: pointer; }
 .head-btn { width: 44px; height: 44px; flex: none; border-radius: 12px; background: var(--star); font-size: 20px; color: var(--sky); }
 #korea header h2, #book-title { padding-right: 0; }
 #guns-screen header::after { content: ''; width: 44px; }
