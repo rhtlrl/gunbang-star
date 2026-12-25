@@ -15,7 +15,7 @@
   <link rel="icon" href="icon-192.png">
 
   <link rel="preload" href="jua.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="extra.css?v=15">
+  <link rel="stylesheet" href="extra.css?v=16">
   <style>
     /* ★ 마음대로 바꿔볼 수 있는 색깔 */
     :root {
@@ -177,7 +177,7 @@
       user-select: text; -webkit-user-select: text;
     }
   </style>
-  <link rel="stylesheet" href="plus.css?v=15">
+  <link rel="stylesheet" href="plus.css?v=16">
 </head>
 <body>
 
@@ -354,6 +354,7 @@
       </div>
       <div class="box" id="school-times"></div>
       <div class="box"><h3>학교가 생긴 해 <b id="year"></b></h3><p class="note" id="age"></p></div>
+      <div class="box" id="school-info"></div>
       <div class="box">
         <h3>학교를 상징하는 꽃</h3>
         <svg id="flower" viewBox="0 0 90 100" aria-hidden="true"><g>
@@ -368,14 +369,15 @@
     </div>
   </section>
 
-  <script src="map-data.js?v=15"></script>
-  <script src="school-data.js?v=15"></script>
-  <script src="quiz-data.js?v=15"></script>
-  <script src="game.js?v=15"></script>
-  <script src="gun-data.js?v=15"></script>
-  <script src="army-data.js?v=15"></script>
-  <script src="world-data.js?v=15"></script>
-  <script src="place-data.js?v=15"></script>
+  <script src="map-data.js?v=16"></script>
+  <script src="school-data.js?v=16"></script>
+  <script src="info-data.js?v=16"></script>
+  <script src="quiz-data.js?v=16"></script>
+  <script src="game.js?v=16"></script>
+  <script src="gun-data.js?v=16"></script>
+  <script src="army-data.js?v=16"></script>
+  <script src="world-data.js?v=16"></script>
+  <script src="place-data.js?v=16"></script>
   <script>
     const $ = id => document.getElementById(id);
     const emit = (type, detail) => document.dispatchEvent(new CustomEvent('app:' + type, { detail }));  // extra.js에 알려주기
@@ -819,7 +821,9 @@
     }
     async function schoolCode(s) {
       const key = s.office + s.gu + s.name;
-      if (!codes[key]) {
+      if (!codes[key]) {  // 받아 둔 학교 코드가 있으면 바로 쓰고, 없으면 이름으로 찾기
+        const g = Object.keys(GU_SCHOOLS).find(k => GU_SCHOOLS[k].office === s.office && GU_SCHOOLS[k].name.replace('세종시', '세종') === s.gu), i = g ? GU_SCHOOLS[g].schools.findIndex(x => x[0] === s.name) : -1;
+        if (i >= 0 && SCHOOL_INFO[g][i]) return codes[key] = String(SCHOOL_INFO[g][i][0]);
         const rows = await neis('schoolInfo', { SCHUL_NM: s.name, SCHUL_KND_SC_NM: '초등학교' }, s.office);
         const hit = rows.find(r => r.SCHUL_NM === s.name && s.gu.split('·').some(g => (r.ORG_RDNMA || '').includes(g)));
         if (!hit) return null;
@@ -891,7 +895,7 @@
     }
     history.replaceState('home', '');
     // 새 버전이 올라오면 알아서 바꾸기 (첫 화면에 있을 때만)
-    const VERSION = 15;
+    const VERSION = 16;
     async function checkUpdate() {
       if (history.state !== 'home' || !location.protocol.startsWith('http')) return;
       try {
@@ -925,10 +929,11 @@
       });
     }
   </script>
-  <script src="extra.js?v=15"></script>
-  <script src="run.js?v=15"></script>
-  <script src="plus.js?v=15"></script>
-  <script src="myschool.js?v=15"></script>
-  <script src="room.js?v=15"></script>
+  <script src="extra.js?v=16"></script>
+  <script src="run.js?v=16"></script>
+  <script src="plus.js?v=16"></script>
+  <script src="myschool.js?v=16"></script>
+  <script src="birthday.js?v=16"></script>
+  <script src="room.js?v=16"></script>
 </body>
 </html>

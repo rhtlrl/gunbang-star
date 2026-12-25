@@ -131,3 +131,9 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
 #room-body { animation: breathe 2.6s ease-in-out infinite; transform-origin: 0 15px; } #room-hop.hop { animation: hop .55s ease 2; }
 #room-dark { transition: opacity .5s; } .rise { animation: rise 1.1s ease-out both; } @keyframes rise { from { opacity: 0; transform: translateY(14px); } 30% { opacity: 1; } to { opacity: 0; transform: translateY(-46px); } }
 .swim { animation: swim 3s ease-in-out infinite; } @keyframes swim { 50% { transform: translateX(7px); } }
+
+/* ── 버전 16 ── */
+.where { margin: 10px 0 0; line-height: 1.5; } .links { display: flex; gap: 10px; margin-top: 12px; } .links a { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 48px; margin: 0; text-decoration: none; color: var(--sky); font-family: var(--fun); }
+#school-info.party { background: #fff0c4; } #school-info[hidden] { display: none; }
+.pick-day { display: flex; gap: 10px; margin-top: 12px; } .pick-day select { flex: 1; height: 50px; padding: 0 14px; border: 2px solid #d5dcef; border-radius: 14px; background: #fff; color: var(--sky); font: 400 20px/1 var(--fun); }
+#birth-page .box { text-align: center; } #birth-page .box h3 { justify-content: center; } #birth-page .rank { text-align: left; }
