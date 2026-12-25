@@ -15,7 +15,7 @@
   <link rel="icon" href="icon-192.png">
 
   <link rel="preload" href="jua.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="extra.css?v=16">
+  <link rel="stylesheet" href="extra.css?v=18">
   <style>
     /* ★ 마음대로 바꿔볼 수 있는 색깔 */
     :root {
@@ -177,7 +177,12 @@
       user-select: text; -webkit-user-select: text;
     }
   </style>
-  <link rel="stylesheet" href="plus.css?v=16">
+  <link rel="stylesheet" href="plus.css?v=18">
+  <style>
+    #version { display: block; min-height: 44px; margin-top: 10px; padding: 8px; background: none; color: #c3cdec; font-size: 13px; text-align: center; }
+  </style>
+  <script>const LOST = [];  // 못 불러온 파일 (깃허브에 안 올렸을 때 찾기 쉽게)
+    addEventListener('error', e => { const u = e.target && (e.target.src || e.target.href); if (u && /\.(js|css)/.test(u)) LOST.push(u.split('/').pop().split('?')[0]); }, true);</script>
 </head>
 <body>
 
@@ -216,6 +221,7 @@
         <button id="game-start" data-group="play" data-color="2"><i>🚀</i><b>우주게임</b><small>별사탕 발사!</small></button>
         <button id="guns-start" data-group="book" data-color="3"><i>🎖️</i><b>총 도감</b><small>97가지</small></button>
       </div>
+      <button id="version"></button>
     </div>
   </section>
 
@@ -369,15 +375,15 @@
     </div>
   </section>
 
-  <script src="map-data.js?v=16"></script>
-  <script src="school-data.js?v=16"></script>
-  <script src="info-data.js?v=16"></script>
-  <script src="quiz-data.js?v=16"></script>
-  <script src="game.js?v=16"></script>
-  <script src="gun-data.js?v=16"></script>
-  <script src="army-data.js?v=16"></script>
-  <script src="world-data.js?v=16"></script>
-  <script src="place-data.js?v=16"></script>
+  <script src="map-data.js?v=18"></script>
+  <script src="school-data.js?v=18"></script>
+  <script src="info-data.js?v=18"></script>
+  <script src="quiz-data.js?v=18"></script>
+  <script src="game.js?v=18"></script>
+  <script src="gun-data.js?v=18"></script>
+  <script src="army-data.js?v=18"></script>
+  <script src="world-data.js?v=18"></script>
+  <script src="place-data.js?v=18"></script>
   <script>
     const $ = id => document.getElementById(id);
     const emit = (type, detail) => document.dispatchEvent(new CustomEvent('app:' + type, { detail }));  // extra.js에 알려주기
@@ -406,9 +412,16 @@
     }
 
     // 지도 그리기: 지역 목록을 받아 땅과 글자를 그리고, 누르면 onPick 실행
+    // 붙어 있는 지역은 다른 색이 되게 번호(0~5) 정하기
+    function colorsOf(list) {
+      const spots = list.map(r => new Set(r.path.match(/[\d.]+ [\d.]+/g))), no = [];
+      spots.forEach((s, i) => { const used = {}; for (let k = 0; k < i; k++) for (const p of spots[k]) if (s.has(p)) { used[no[k]] = 1; break; } let c = i % 6; for (let n = 0; n < 6 && used[c]; n++) c = (c + 1) % 6; no.push(c); });
+      return no;
+    }
     function drawMap(list, landId, labelId, places, onPick) {
-      list.forEach(r => {
-        const g = el('g', { id: r.id, class: 'region', role: 'button', tabindex: 0, 'aria-label': r.name }, $(landId));
+      const tone = colorsOf(list);
+      list.forEach((r, i) => {
+        const g = el('g', { id: r.id, class: 'region', 'data-tone': tone[i], role: 'button', tabindex: 0, 'aria-label': r.name }, $(landId));
         el('path', { d: r.path }, g);
         const press = () => {
           $(landId).querySelectorAll('.region').forEach(o => o.classList.toggle('on', o === g));
@@ -895,16 +908,27 @@
     }
     history.replaceState('home', '');
     // 새 버전이 올라오면 알아서 바꾸기 (첫 화면에 있을 때만)
-    const VERSION = 16;
+    const VERSION = 18;  // 이 줄 모양은 바꾸지 않기 (휴대폰에 깔린 앱이 이걸 보고 새 버전을 알아봐요)
+    const MADE = '2026년 12월 25일';
     async function checkUpdate() {
       if (history.state !== 'home' || !location.protocol.startsWith('http')) return;
       try {
         const page = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text();
-        const found = Number((page.match(/const VERSION = (\d+);/) || [])[1]);
+        const found = Number((page.match(/const VERSION = (\d+)/) || [])[1]);
         if (found > VERSION && history.state === 'home' && !location.search.includes('v=' + found)) location.replace('./?v=' + found);
       } catch {}
     }
     checkUpdate();
+    // 첫 화면 맨 아래 버전 표시. 누르면 새 버전이 있는지 확인
+    const showVersion = (more = '') => { $('version').textContent = LOST.length ? '⚠️ 빠진 파일: ' + LOST.join(', ') : '버전 ' + VERSION + ' · ' + MADE + more; };
+    addEventListener('load', () => showVersion()); showVersion();
+    $('version').onclick = async () => {
+      showVersion(' · 확인하는 중...');
+      try {
+        const page = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(), found = Number((page.match(/const VERSION = (\d+)/) || [])[1]);
+        if (found > VERSION) { showVersion(' · 새 버전 ' + found + '을 받을게!'); setTimeout(() => location.replace('./?v=' + found + '&r=' + Date.now()), 700); } else showVersion(' · 최신 버전이야 ✅');
+      } catch { showVersion(' · 인터넷을 확인해줘'); }
+    };
     document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
 
     $('start').onclick = () => go('korea');
@@ -929,11 +953,12 @@
       });
     }
   </script>
-  <script src="extra.js?v=16"></script>
-  <script src="run.js?v=16"></script>
-  <script src="plus.js?v=16"></script>
-  <script src="myschool.js?v=16"></script>
-  <script src="birthday.js?v=16"></script>
-  <script src="room.js?v=16"></script>
+  <script src="extra.js?v=18"></script>
+  <script src="run.js?v=18"></script>
+  <script src="plus.js?v=18"></script>
+  <script src="cannon.js?v=18"></script>
+  <script src="myschool.js?v=18"></script>
+  <script src="birthday.js?v=18"></script>
+  <script src="room.js?v=18"></script>
 </body>
 </html>

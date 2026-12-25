@@ -10,7 +10,8 @@ const GAME = {
   bossStage: 3,      // 몇 단계마다 대장이 나올까 (알람시계, 책가방, 0점 시험지 차례로)
   milkChance: 0.09,  // 우유(세 발 쏘기)가 나올 확률
   shieldChance: 0.05, // 사탕 방패가 나올 확률
-  waveChance: 0.04   // 사이다(화면의 적 모두 맞히기)가 나올 확률
+  waveChance: 0.04,  // 사이다(화면의 적 모두 맞히기)가 나올 확률
+  friendChance: 0.04 // 꼬마 건빵 친구(양옆에서 같이 쏨)가 나올 확률
 };
 
 const Game = (() => {
@@ -18,6 +19,7 @@ const Game = (() => {
   let cv, c, H = 560, run = false, last = 0, frame = 0, onScore = () => {};
   let mode = 'ready', t = 0, stage = 1, score = 0, best = 0, lives = 3, msg = 0;
   let me, shots, inks, foes, bits, items, stars, diveIn, fireIn, safe, power, sound = true, audio = null;
+  let pops = [], combo = 0, comboT = 0, shake = 0, friend = 0;
   let shield = 0, flash = 0, dress = null, picture = null;
   const keys = {};
   const rnd = (a, b) => a + Math.random() * (b - a);
@@ -50,7 +52,7 @@ const Game = (() => {
     }
   }
   function restart() {
-    stage = 1; score = 0; lives = GAME.lives; power = 0; shield = 0; safe = 2; fireIn = 0; bits = [];
+    stage = 1; score = 0; lives = GAME.lives; power = 0; shield = 0; safe = 2; fireIn = 0; bits = []; pops = []; combo = comboT = shake = friend = 0;
     me = { x: W / 2, y: H - 58, r: 13 };
     mode = 'play'; makeStage();
   }
@@ -61,7 +63,7 @@ const Game = (() => {
   function hurt() {
     if (safe > 0) return;
     if (shield > 0) { shield = 0; safe = 1.2; boom(me.x, me.y, '#9fe3ff', 16); beep(700, 300, .2, 'triangle', .07); return; }
-    lives--; safe = 2.2; power = 0; boom(me.x, me.y, '#e2ab62', 18); beep(300, 60, .5, 'sawtooth', .06);
+    lives--; safe = 2.2; power = 0; friend = 0; shake = 9; boom(me.x, me.y, '#e2ab62', 18); beep(300, 60, .5, 'sawtooth', .06);
     if (lives > 0) return;
     mode = 'over';
     if (score > best) { best = score; try { localStorage.setItem('game-best', best); } catch {} }
@@ -75,6 +77,7 @@ const Game = (() => {
     bits.forEach(b => { b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt; });
     bits = bits.filter(b => b.life > 0);
     if (mode !== 'play') return;
+    pops.forEach(p => { p.life -= dt; p.y -= 34 * dt; }); pops = pops.filter(p => p.life > 0); shake = Math.max(0, shake - dt * 20); friend = Math.max(0, friend - dt); comboT -= dt; if (comboT <= 0) combo = 0;
     msg -= dt; flash -= dt; safe -= dt; power -= dt; fireIn -= dt;
 
     const go = (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0);
@@ -83,6 +86,7 @@ const Game = (() => {
     if (fireIn <= 0) {
       fireIn = GAME.shotEvery;
       (power > 0 ? [-12, 0, 12] : [0]).forEach(d => shots.push({ x: me.x + d, y: me.y - 20, vx: d * 4 }));
+      if (friend > 0) [-34, 34].forEach(d => shots.push({ x: me.x + d, y: me.y - 4, vx: 0 }));
       beep(880, 440, .06, 'square', .012);
     }
     shots.forEach(s => { s.y -= GAME.shotSpeed * dt; s.x += s.vx * dt; });
@@ -120,10 +124,11 @@ const Game = (() => {
 
     // 맞았는지 보기
     const beat = f => {
-      score += f.kind === 'boss' ? 1000 : (f.kind === 'clock' || f.kind === 'ruler' ? 150 : 100) * (f.state === 'dive' ? 2 : 1);
+      combo++; comboT = 1.3; const got = (f.kind === 'boss' ? 1000 : (f.kind === 'clock' || f.kind === 'ruler' ? 150 : 100) * (f.state === 'dive' ? 2 : 1)) + Math.min(10, combo - 1) * 20; score += got;
+      pops.push({ x: f.x, y: f.y - 14, w: '+' + got, life: .8, size: f.kind === 'boss' ? 26 : 14 }); if (combo >= 5 && combo % 5 === 0) pops.push({ x: W / 2, y: H * .5, w: combo + '연속!', life: 1, size: 28 }); if (f.kind === 'boss') shake = 14;
       boom(f.x, f.y, '#ffd35c', f.kind === 'boss' ? 50 : 10); beep(260, 720, .16, 'triangle', .07);
-      const luck = Math.random(), a = GAME.milkChance, b = a + GAME.shieldChance, c = b + GAME.waveChance;
-      const kind = f.kind === 'boss' || luck < a ? 'milk' : luck < b ? 'shield' : luck < c ? 'wave' : '';
+      const luck = Math.random(), a = GAME.milkChance, b = a + GAME.shieldChance, c = b + GAME.waveChance, d = c + GAME.friendChance;
+      const kind = f.kind === 'boss' || luck < a ? 'milk' : luck < b ? 'shield' : luck < c ? 'wave' : luck < d ? 'friend' : '';
       if (kind) items.push({ x: f.x, y: f.y, kind });
     };
     shots.forEach(s => foes.forEach(f => {
@@ -139,6 +144,7 @@ const Game = (() => {
     items.forEach(i => { i.y += 95 * dt; if (Math.hypot(i.x - me.x, i.y - me.y) < 26) { i.y = H + 99; score += 50;
       if (i.kind === 'milk') power = 8;
       else if (i.kind === 'shield') shield = 1;
+      else if (i.kind === 'friend') friend = 12;
       else { flash = .35; inks = []; foes.forEach(f => { if (f.state !== 'enter' || f.y > 0) { f.hp -= f.kind === 'boss' ? 8 : 2; f.flash = .1; if (f.hp <= 0) beat(f); } }); foes = foes.filter(f => f.hp > 0); }
       beep(520, 1040, .25, 'triangle', .08); } });
     items = items.filter(i => i.y < H + 20);
@@ -203,25 +209,38 @@ const Game = (() => {
     c.restore();
     if (f.kind === 'boss') { round(W / 2 - 80, 40, 160, 8, 4, '#ffffff33'); if (f.hp > 0) round(W / 2 - 80, 40, Math.max(8, 160 * f.hp / f.full), 8, 4, '#ff9ebb'); }
   }
+  const label = (w, x, y, size, color) => { c.font = `400 ${size}px Jua, sans-serif`; c.textAlign = 'center'; c.lineJoin = 'round'; c.strokeStyle = '#141c38'; c.lineWidth = size / 4; c.strokeText(w, x, y); c.fillStyle = color; c.fillText(w, x, y); };
+  // ★ 단계마다 바뀌는 우주: 하늘 위, 하늘 아래, 성운, 행성, 행성 무늬
+  const SPACES = [['#101a44', '#2c3f86', '#5b7be055', '#7fb4f0', '#5d94d6'], ['#24103f', '#57307f', '#e06fc055', '#f0a45f', '#d9853c'], ['#062c33', '#17616a', '#4fe0b055', '#8fe0a0', '#5fbf7a'], ['#33101f', '#7a2f45', '#ff9d5c55', '#ff7f7f', '#d95a5a'], ['#0b0f2b', '#3a3f7c', '#ffd35c44', '#ffe27a', '#e0b84a']];
+  function space() {
+    const p = SPACES[(mode === 'ready' ? 0 : stage - 1) % SPACES.length], g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, p[0]); g.addColorStop(1, p[1]); c.fillStyle = g; c.fillRect(-20, -20, W + 40, H + 40);
+    [[.2, .3, 150], [.85, .62, 170], [.35, .95, 140]].forEach(([x, y, r], i) => { const a = x * W + Math.sin(t * .1 + i) * 20, b = y * H, n = c.createRadialGradient(a, b, 0, a, b, r); n.addColorStop(0, p[2]); n.addColorStop(1, p[2].slice(0, 7) + '00'); c.fillStyle = n; c.fillRect(a - r, b - r, r * 2, r * 2); });
+    const y = (t * 7 + H * .2) % (H + 260) - 130, x = W * (stage % 2 ? .84 : .14), R = 46; c.save(); c.globalAlpha = .75; c.beginPath(); c.arc(x, y, R, 0, 6.3); c.fillStyle = p[3]; c.fill(); c.clip(); c.fillStyle = p[4]; [-22, 2, 26].forEach((d, i) => { c.beginPath(); c.ellipse(x + 8 - i * 6, y + d, 50, 6 + i * 2, -.2, 0, 6.3); c.fill(); }); c.fillStyle = '#0003'; c.beginPath(); c.arc(x + 20, y + 14, R + 8, 0, 6.3); c.arc(x - 12, y - 10, R, 0, 6.3, true); c.fill(); c.restore();
+    if (stage % 2 === 0 || mode === 'ready') { c.save(); c.globalAlpha = .7; c.translate(x, y); c.rotate(-.3); c.beginPath(); c.ellipse(0, 0, R * 1.7, 11, 0, -.35, 3.5); c.strokeStyle = '#ffe9c4'; c.lineWidth = 5; c.stroke(); c.restore(); }
+    stars.forEach((s, i) => { c.globalAlpha = s.v > 40 ? .95 : .3 + .4 * Math.abs(Math.sin(t * 2 + i)); c.beginPath(); c.arc(s.x, s.y, s.v > 55 ? 1.7 : 1.1, 0, 6.3); c.fillStyle = '#fff'; c.fill(); }); c.globalAlpha = 1;
+  }
   function text(words, y, size, color = '#fff') {
-    c.font = `700 ${size}px -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif`; c.textAlign = 'center'; c.fillStyle = color; c.fillText(words, W / 2, y);
+    label(words, W / 2, y, size + 2, color);
   }
   function draw() {
     const k = cv.width / W; c.setTransform(k, 0, 0, k, 0, 0);
-    c.fillStyle = '#141c38'; c.fillRect(0, 0, W, H);
-    stars.forEach(s => { c.fillStyle = s.v > 40 ? '#ffffffaa' : '#ffffff55'; c.fillRect(s.x, s.y, 2, 2); });
+    if (shake) c.translate(rnd(-1, 1) * shake, rnd(-1, 1) * shake);
+    space();
     if (mode !== 'ready') {
       if (flash > 0) { c.fillStyle = 'rgba(159,227,255,' + flash + ')'; c.fillRect(0, 0, W, H); }
       items.forEach(i => {
         if (i.kind === 'shield') { candy(i.x, i.y, 9, '#9fe3ff', t); dot(i.x, i.y, 4, '#fff'); return; }
         if (i.kind === 'wave') { round(i.x - 7, i.y - 10, 14, 22, 4, '#7fd8a0', '#2f7a4c'); round(i.x - 3, i.y - 15, 6, 5, 1, '#fff', '#2f7a4c'); return; }
+        if (i.kind === 'friend') { c.save(); c.translate(i.x, i.y); c.scale(.62, .62); round(-15, -15, 30, 30, 7, '#ffc98a', '#7a4a1e'); face(-2, false); c.restore(); return; }
         round(i.x - 9, i.y - 8, 18, 20, 3, '#fff', '#6fa8ff'); c.beginPath(); c.moveTo(i.x - 9, i.y - 8); c.lineTo(i.x, i.y - 16); c.lineTo(i.x + 9, i.y - 8); c.fillStyle = '#6fa8ff'; c.fill(); });
-      shots.forEach(s => candy(s.x, s.y, 5, '#ffd35c', t * 6));
-      inks.forEach(i => { dot(i.x, i.y, i.r + 1.5, '#ffffff'); dot(i.x, i.y, i.r, '#a05cff'); });
+      shots.forEach(s => { c.fillStyle = '#ffd35c33'; c.beginPath(); c.ellipse(s.x, s.y + 7, 5, 14, 0, 0, 6.3); c.fill(); candy(s.x, s.y, 5.5, '#ffe27a', t * 6); });
+      inks.forEach(i => { dot(i.x, i.y, i.r + 5, '#a05cff44'); dot(i.x, i.y, i.r + 1.5, '#ffffff'); dot(i.x, i.y, i.r, '#a05cff'); });
       foes.forEach(drawFoe);
       if (mode === 'play') drawMe();
       bits.forEach(b => { c.globalAlpha = Math.min(1, b.life * 3); dot(b.x, b.y, 3, b.color); c.globalAlpha = 1; });
-      c.font = '700 15px -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif'; c.fillStyle = '#fff';
+      if (mode === 'play' && friend > 0 && (friend > 2 || Math.floor(t * 8) % 2)) [-34, 34].forEach(d => { c.save(); c.translate(me.x + d, me.y + 8 + Math.sin(t * 5 + d) * 3); c.scale(.55, .55); round(-15, -15, 30, 30, 7, '#ffc98a', '#7a4a1e'); face(-2, false); c.restore(); });
+      pops.forEach(p => { c.globalAlpha = Math.min(1, p.life * 3); label(p.w, p.x, p.y, p.size, '#ffe27a'); }); c.globalAlpha = 1;
+      c.font = '400 17px Jua, sans-serif'; c.fillStyle = '#fff';
       c.textAlign = 'left'; c.fillText('⭐ ' + score.toLocaleString(), 10, 24);
       c.textAlign = 'center'; c.fillText(stage + '단계', W / 2, 24);
       for (let i = 0; i < lives; i++) round(W - 24 - i * 20, 11, 15, 15, 4, '#e2ab62', '#7a4a1e');
@@ -231,7 +250,7 @@ const Game = (() => {
       text('잠꾸러기 학용품을 별사탕으로 깨워줘!', H * .28 + 34, 15);
       [['eraser', 100], ['clock', 180], ['pencil', 260]].forEach(([kind, x]) => drawFoe({ kind, x, y: H * .28 + 90 + Math.sin(t * 2 + x) * 5 }));
       text('손가락을 옆으로 움직이면 건빵이 따라와', H * .28 + 150, 14, '#cdd4ea');
-      text('우유는 세 발 쏘기, 사탕은 방패, 사이다는 한꺼번에!', H * .28 + 173, 13, '#cdd4ea');
+      text('우유, 사탕, 사이다, 꼬마 건빵을 주우면 힘이 세져!', H * .28 + 173, 13, '#cdd4ea');
       if (best) text('최고 점수 ' + best.toLocaleString(), H * .28 + 208, 15, '#ffd35c');
       text('화면을 눌러 시작', H * .28 + 250, 20, Math.sin(t * 5) > -.4 ? '#fff' : '#ffffff55');
     } else if (mode === 'over') {
