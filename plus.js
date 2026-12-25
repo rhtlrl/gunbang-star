@@ -78,7 +78,7 @@ const Sfx = (() => {
   function showTab(id) {
     tab = id; [...tabs.children].forEach((b, i) => { const me = TABS[i][0] === id; b.classList.toggle('on', me); b.setAttribute('aria-pressed', me); });
     [...$('tiles').children, $('start')].forEach(b => { b.hidden = b.dataset.group !== id; });
-    $('mine-card').style.display = id === 'go' ? '' : 'none'; $('me-card').hidden = id !== 'me'; if (id === 'me') drawMe();
+    $('mine-card').style.display = id === 'go' ? '' : 'none'; $('me-card').hidden = id !== 'me'; emit('tab', id); if (id === 'me') drawMe();
     $('home-in').scrollTop = 0;
   }
   App.retab = () => showTab(tab);
@@ -146,7 +146,7 @@ const Sfx = (() => {
     rows: g => [['수도', g.capital], ['대륙', g.type], ['쓰는 말', g.lang], ['인사말', '"' + g.hello + '"']],
     quiz: items => mix(items).slice(0, 10).map((g, i) => {
       const others = f => mix([...new Set(items.filter(o => o !== g).map(f))]).filter(v => v !== f(g)).slice(0, 3), why = g.flag + ' ' + g.name + ': 수도는 ' + g.capital + '. ' + g.fact;
-      if (i % 3 === 1 && g.capital !== g.name) return [g.flag + ' ' + g.name + '의 수도는?', [g.capital, ...others(o => o.capital)], why];
+      if (i % 3 === 1 && g.capital !== g.name && g.name !== '이스라엘') return [g.flag + ' ' + g.name + '의 수도는?', [g.capital, ...others(o => o.capital)], why];
       if (i % 3 === 2) return [g.flag + ' ' + g.name + '은(는) 어느 대륙에 있을까?', [g.type, ...mix(LANDS.filter(l => l !== g.type)).slice(0, 3)], why];
       return [g.flag + ' 이 국기는 어느 나라일까?', [g.name, ...others(o => o.name)], why];
     }) };
@@ -175,7 +175,7 @@ const Sfx = (() => {
       if (x.textContent === y.textContent) { found++; x.classList.add('done'); y.classList.add('done'); Sfx.play('ding'); tell(); if (found === n) setTimeout(end, 500); }
       else { busy = true; tell(); setTimeout(() => { [x, y].forEach(c => { c.classList.remove('up'); c.textContent = ''; c.setAttribute('aria-label', '카드'); }); busy = false; }, 850); }
     }; });
-    function end() { if (!grid.isConnected) return; const best = load('match-' + n, 0), fresh = !best || tries < best; if (fresh) save('match-' + n, tries); save('match-wins', load('match-wins', 0) + 1); const b = clear(body), box = add('div', '', 'box', b); add('h3', '다 찾았어! ' + tries + '번 만이야', '', box); add('p', fresh ? '🎉 새 최고 기록!' : '최고 기록은 ' + best + '번이야', '', box); earn(prize, '짝 맞추기'); confetti(); add('button', '한 번 더', 'big', b).onclick = () => playMatch(name, n, cols, prize); add('button', '다른 단계 고르기', 'big soft', b).onclick = chooseMatch; }
+    function end() { if (!grid.isConnected) return; const best = load('match-' + n, 0), fresh = !best || tries < best; if (fresh) save('match-' + n, tries); save('match-wins', load('match-wins', 0) + 1); emit('played', 'match'); const b = clear(body), box = add('div', '', 'box', b); add('h3', '다 찾았어! ' + tries + '번 만이야', '', box); add('p', fresh ? '🎉 새 최고 기록!' : '최고 기록은 ' + best + '번이야', '', box); earn(prize, '짝 맞추기'); confetti(); add('button', '한 번 더', 'big', b).onclick = () => playMatch(name, n, cols, prize); add('button', '다른 단계 고르기', 'big soft', b).onclick = chooseMatch; }
   }
 
   // ── 더 많은 학교는? ──
@@ -214,7 +214,7 @@ const Sfx = (() => {
 
   // ── 배지와 레벨 ──
   const num = k => Number(load(k, 0)) || 0, count = k => load(k, []).length, visits = () => Object.values(App.been).reduce((a, b) => a + b.length, 0);
-  const MEDALS = [['🥾', '첫 발걸음', '학교 1곳 구경', () => visits() >= 1], ['🎒', '학교 박사', '학교 50곳 구경', () => visits() >= 50], ['🗺️', '지도 정복자', '30개 지역 정복', () => Object.keys(App.been).length >= 30], ['⭐', '별사탕 부자', '모두 200개 모으기', () => App.total >= 200], ['🌟', '별사탕 왕', '모두 1,000개 모으기', () => App.total >= 1000], ['🧠', '퀴즈왕', '상식퀴즈 10점 만점', () => num('quiz-best') >= 10], ['🎖️', '총 박사', '아는 총 50가지', () => count('guns-known') >= 50], ['🪖', '탈것 박사', '아는 탈것 30가지', () => count('army-known') >= 30], ['🌍', '세계 여행가', '아는 나라 30곳', () => count('world-known') >= 30], ['🚩', '국기왕', '나라 퀴즈 9점', () => num('world-quiz-best') >= 9], ['🚀', '우주 영웅', '우주게임 10,000점', () => num('game-best') >= 10000], ['🏃', '바람돌이 건빵', '달리기 500m', () => num('run-best') >= 500], ['🃏', '기억력 천재', '짝 맞추기 어려움을 20번 안에', () => num('match-12') && num('match-12') <= 20], ['🔥', '감이 좋아', '더 많은 학교 7번 연속', () => num('more-best') >= 7], ['📅', '꾸준함', '오늘의 도전 7일', () => App.days.length >= 7], ['👑', '멋쟁이', '꾸미기 물건 6개', () => App.owned.length >= 6], ['📷', '사진 탐정', '사진 퀴즈 9점', () => num('photo-guns') >= 9 || num('photo-army') >= 9], ['🛋️', '집 꾸미기 왕', '방에 물건 8개', () => count('room-have') >= 8], ['💥', '명사수', '대장 건빵 이기기', () => num('cannon-win3') >= 1]];
+  const MEDALS = [['🥾', '첫 발걸음', '학교 1곳 구경', () => visits() >= 1], ['🎒', '학교 박사', '학교 50곳 구경', () => visits() >= 50], ['🗺️', '지도 정복자', '30개 지역 정복', () => Object.keys(App.been).length >= 30], ['⭐', '별사탕 부자', '모두 200개 모으기', () => App.total >= 200], ['🌟', '별사탕 왕', '모두 1,000개 모으기', () => App.total >= 1000], ['🧠', '퀴즈왕', '상식퀴즈 10점 만점', () => num('quiz-best') >= 10], ['🎖️', '총 박사', '아는 총 50가지', () => count('guns-known') >= 50], ['🪖', '탈것 박사', '아는 탈것 30가지', () => count('army-known') >= 30], ['🌍', '세계 여행가', '아는 나라 30곳', () => count('world-known') >= 30], ['🚩', '국기왕', '나라 퀴즈 9점', () => num('world-quiz-best') >= 9], ['🚀', '우주 영웅', '우주게임 10,000점', () => num('game-best') >= 10000], ['🏃', '바람돌이 건빵', '달리기 500m', () => num('run-best') >= 500], ['🃏', '기억력 천재', '짝 맞추기 어려움을 20번 안에', () => num('match-12') && num('match-12') <= 20], ['🔥', '감이 좋아', '더 많은 학교 7번 연속', () => num('more-best') >= 7], ['📅', '꾸준함', '오늘의 도전 7일', () => App.days.length >= 7], ['👑', '멋쟁이', '꾸미기 물건 6개', () => App.owned.length >= 6], ['📷', '사진 탐정', '사진 퀴즈 9점', () => num('photo-guns') >= 9 || num('photo-army') >= 9], ['🛋️', '집 꾸미기 왕', '방에 물건 8개', () => count('room-have') >= 8], ['💥', '명사수', '대장 건빵 이기기', () => num('cannon-win3') >= 1], ['🧭', '대포 여행가', '대포 여행 10곳 통과', () => load('cannon-trip', []).filter(Boolean).length >= 10], ['🧮', '계산왕', '계산 로켓으로 달에 5번 도착', () => num('calc-moon') >= 5], ['📋', '미션왕', '하루 미션 모두 하기 7번', () => num('mission-all') >= 7]];
   let medals = load('badges', []);
   function checkMedals() { if (!FEATURES.badge) return; const fresh = MEDALS.filter(m => !medals.includes(m[1]) && m[3]()); if (!fresh.length) return; medals.push(...fresh.map(m => m[1])); save('badges', medals); setTimeout(() => { say('🏅 새 배지! ' + fresh.map(m => m[1]).join(', ')); confetti(); }, 1900); }
   if (FEATURES.badge) { screen('badge', '내 배지', '<div id="badge-page" class="page"></div>', () => { const b = clear(page('badge')); add('p', medals.length + ' / ' + MEDALS.length + '개 모았어!', '', b).style.textAlign = 'center'; const g = add('div', '', 'medals', b); MEDALS.forEach(([i, n, how]) => { const got = medals.includes(n), m = add('div', '', got ? 'on' : '', g); add('i', i, '', m); add('b', n, '', m); m.append(how); }); }); tile('🏅', '내 배지', () => go('badge'), 'me', 3, MEDALS.length + '개 모으기'); }
@@ -225,7 +225,7 @@ const Sfx = (() => {
     add('b', 'Lv.' + lv + ' ' + LV[Math.min(LV.length - 1, Math.floor((lv - 1) / 3))], '', card); add('i', '', '', add('div', '', 'bar', card)).style.width = (App.total - from) / (to - from) * 100 + '%';
     add('p', '다음 레벨까지 별사탕 ' + (to - App.total) + '개 · 지금까지 모은 별사탕 ' + App.total.toLocaleString() + '개', '', card);
     const sw = (name, now, set) => { const l = add('label', name, '', card), c = document.createElement('input'); c.type = 'checkbox'; c.checked = now; c.onchange = () => { set(c.checked); Sfx.play('ding'); }; l.append(c); };
-    sw('🔊 버튼 소리', Sfx.on, v => { Sfx.on = v; save('sfx', v); }); sw('🎵 게임 배경음악', Sfx.musicOn, v => { Sfx.musicOn = v; save('music', v); });
+    sw('🔊 버튼 소리', Sfx.on, v => { Sfx.on = v; save('sfx', v); }); sw('🎵 게임 배경음악', Sfx.musicOn, v => { Sfx.musicOn = v; save('music', v); }); if (FEATURES.rest) sw('👀 30분마다 눈 쉬기 알림', load('rest', true), v => save('rest', v)); emit('mecard', card);
   }
 
   on('earn', checkMedals); on('show', name => { if (name === 'home') { drawScene(); talk(); showTab(tab); checkMedals(); } });

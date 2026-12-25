@@ -78,6 +78,7 @@ const Run = (() => {
     else if (hit) {
       mode = 'over'; t = 0; Sfx.play('hit'); if (navigator.vibrate) navigator.vibrate(60);
       if (dist > best) { best = Math.floor(dist); newBest = true; App.save('run-best', best); }
+      document.dispatchEvent(new CustomEvent('app:played', { detail: 'run' }));
       App.earn(Math.min(12, Math.floor(stars / 2) + Math.floor(dist / 200)), '건빵 달리기');
     }
   }

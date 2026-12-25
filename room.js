@@ -48,7 +48,7 @@
     };
     $('room-buddy').onclick = () => react('😊', ['헤헤 간지러워!', '나랑 놀아줘서 고마워', '오늘 기분 최고야!', '같이 있으니까 좋다']);
     const row = add('div', '', 'pair', body); row.style.marginBottom = '12px';
-    add('button', '🍬 간식 주기 ⭐1', 'big', row).onclick = () => { if (busy) return; if (dark) return say('쉿! 건빵이 자고 있어'); if (spend(1)) react('🍬', ['냠냠! 별사탕 최고!', '맛있다! 힘이 솟아!', '꿀꺽! 하나 더 있어?']); };
+    add('button', '🍬 간식 주기 ⭐1', 'big', row).onclick = () => { if (busy) return; if (dark) return say('쉿! 건빵이 자고 있어'); if (spend(1)) { emit('snack'); react('🍬', ['냠냠! 별사탕 최고!', '맛있다! 힘이 솟아!', '꿀꺽! 하나 더 있어?']); } };
     const sleep = add('button', dark ? '☀️ 깨우기' : '🌙 불 끄기', 'big', row); sleep.onclick = () => { dark = !dark; $('room-dark').setAttribute('opacity', dark ? .62 : 0); sleep.textContent = dark ? '☀️ 깨우기' : '🌙 불 끄기'; dark ? react('💤', ['잘 자... 쿨쿨']) : react('☀️', ['잘 잤다! 하암~']); };
     add('p', '물건을 끌면 자리를 옮길 수 있어. 콕 누르면 재미있는 일이 생겨!', '', body).style.textAlign = 'center';
     add('h4', '물건 가게 · ⭐ ' + App.stars.toLocaleString(), '', body); const shop = add('div', '', 'shop', body);

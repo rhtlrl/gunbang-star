@@ -172,7 +172,7 @@ const GUNS = [
     fact: "개머리판에 구멍이 뻥 뚫려서 알아보기 쉬워.", wiki: ["en", "SVD (rifle)"] },
   { name: "M40", pic: ["ko", "M40 저격총"], country: "미국", type: "저격총", year: "1966년", rounds: "5발", ammo: "7.62mm NATO탄", use: "저격총", unit: "미국 해병대", size: "",
     fact: "레밍턴 700이라는 사냥총을 바탕으로 만들었어.", wiki: ["en", "M40 rifle"] },
-  { name: "발터 WA 2000", country: "독일", type: "저격총", year: "1982년", rounds: "6발", ammo: ".300 윈체스터 매그넘탄 등", use: "경찰용 저격총", unit: "독일 경찰 등", size: "길이 약 91cm",
+  { name: "발터 WA 2000", country: "독일", type: "저격총", year: "1981년", rounds: "6발", ammo: ".300 윈체스터 매그넘탄 등", use: "경찰용 저격총", unit: "독일 경찰 등", size: "길이 약 91cm",
     fact: "너무 비싸서 200정도 안 만들었대. 아주 귀한 총이야.", wiki: ["en", "Walther WA 2000"] },
   { name: "M24", country: "미국", type: "저격총", year: "1988년", rounds: "5발", ammo: "7.62mm NATO탄", use: "저격총", unit: "미 육군", size: "길이 약 109cm · 무게 약 5.4kg",
     fact: "M40처럼 레밍턴 700 사냥총 집안이야.", wiki: ["en", "M24 Sniper Weapon System"] },

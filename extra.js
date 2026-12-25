@@ -19,7 +19,10 @@ const FEATURES = {
   room: true,      // 건빵의 방
   photo: true,     // 사진 보고 맞히기
   birth: true,     // 생일이 같은 학교
-  cannon: true     // 별사탕 대포 (둘이서 대결)
+  cannon: true,    // 별사탕 대포 (둘이서 대결)
+  calc: true,      // 계산 로켓
+  mission: true,   // 오늘의 미션
+  rest: true       // 30분마다 눈 쉬기 알림
 };
 
 // ★ 건빵 꾸미기 물건: [자리, 이름, 별사탕 값, 그림]. 그림 가운데가 건빵 한가운데예요
