@@ -15,7 +15,7 @@
   <link rel="icon" href="icon-192.png">
 
   <link rel="preload" href="jua.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="extra.css?v=14">
+  <link rel="stylesheet" href="extra.css?v=15">
   <style>
     /* ★ 마음대로 바꿔볼 수 있는 색깔 */
     :root {
@@ -177,7 +177,7 @@
       user-select: text; -webkit-user-select: text;
     }
   </style>
-  <link rel="stylesheet" href="plus.css?v=14">
+  <link rel="stylesheet" href="plus.css?v=15">
 </head>
 <body>
 
@@ -368,14 +368,14 @@
     </div>
   </section>
 
-  <script src="map-data.js?v=14"></script>
-  <script src="school-data.js?v=14"></script>
-  <script src="quiz-data.js?v=14"></script>
-  <script src="game.js?v=14"></script>
-  <script src="gun-data.js?v=14"></script>
-  <script src="army-data.js?v=14"></script>
-  <script src="world-data.js?v=14"></script>
-  <script src="place-data.js?v=14"></script>
+  <script src="map-data.js?v=15"></script>
+  <script src="school-data.js?v=15"></script>
+  <script src="quiz-data.js?v=15"></script>
+  <script src="game.js?v=15"></script>
+  <script src="gun-data.js?v=15"></script>
+  <script src="army-data.js?v=15"></script>
+  <script src="world-data.js?v=15"></script>
+  <script src="place-data.js?v=15"></script>
   <script>
     const $ = id => document.getElementById(id);
     const emit = (type, detail) => document.dispatchEvent(new CustomEvent('app:' + type, { detail }));  // extra.js에 알려주기
@@ -714,13 +714,14 @@
       askQuiz();
     }
     function askQuiz() {
-      const [question, answers, why] = quiz[turnNo];
+      const [question, answers, why, picture] = quiz[turnNo];
       $('quiz-body').innerHTML = ''; $('quiz-body').scrollTop = 0;
       const box = add('div', '', 'box');
       const bar = add('div', '', 'bar', box); add('i', '', '', bar).style.width = (turnNo + 1) / quiz.length * 100 + '%';
       add('p', (turnNo + 1) + ' / ' + quiz.length + '   ⭐ ' + score, 'note', box);
       const flag = question.match(/^(\p{RI}\p{RI})\s*(.*)$/u);
       if (flag) add('div', flag[1], 'big-flag', box);
+      if (picture) { const p = add('img', '', 'quiz-photo', box); p.alt = '문제 사진'; p.src = picture; }
       add('h3', flag ? flag[2] : question, '', box);
       const buttons = mix(answers).map(a => {
         const b = add('button', a, 'answer');
@@ -812,7 +813,7 @@
       const res = await fetch(NEIS + what + '?' + q);
       if (!res.ok) throw new Error(res.status);
       const data = await res.json();
-      if (data[what]) return data[what][1].row;
+      if (data[what]) { const rows = data[what][1].row; rows.total = (data[what][0].head || [{}])[0].list_total_count || rows.length; return rows; }
       if (data.RESULT && data.RESULT.CODE === 'INFO-200') return [];  // 자료 없음
       throw new Error('급식 서버 오류');
     }
@@ -890,7 +891,7 @@
     }
     history.replaceState('home', '');
     // 새 버전이 올라오면 알아서 바꾸기 (첫 화면에 있을 때만)
-    const VERSION = 14;
+    const VERSION = 15;
     async function checkUpdate() {
       if (history.state !== 'home' || !location.protocol.startsWith('http')) return;
       try {
@@ -924,8 +925,10 @@
       });
     }
   </script>
-  <script src="extra.js?v=14"></script>
-  <script src="run.js?v=14"></script>
-  <script src="plus.js?v=14"></script>
+  <script src="extra.js?v=15"></script>
+  <script src="run.js?v=15"></script>
+  <script src="plus.js?v=15"></script>
+  <script src="myschool.js?v=15"></script>
+  <script src="room.js?v=15"></script>
 </body>
 </html>

@@ -15,7 +15,9 @@ const FEATURES = {
   match: true,     // 짝 맞추기
   more: true,      // 더 많은 학교는?
   world: true,     // 세계 나라 도감
-  badge: true      // 배지 모으기
+  badge: true,     // 배지 모으기
+  room: true,      // 건빵의 방
+  photo: true      // 사진 보고 맞히기
 };
 
 // ★ 건빵 꾸미기 물건: [자리, 이름, 별사탕 값, 그림]. 그림 가운데가 건빵 한가운데예요
@@ -72,6 +74,10 @@ const SLOTS = { hat: '모자', eyes: '안경', cape: '등에 다는 것', ship: 
     stars += n; total += n; save('stars', stars); save('stars-total', total); showStars(); emit('earn', total);
     say2('⭐ +' + n + '  ' + why);
   }
+  function spend(n) {  // 별사탕 쓰기: 모자라면 false
+    if (stars < n) { say2('별사탕이 ' + (n - stars) + '개 더 필요해'); return false; }
+    stars -= n; save('stars', stars); showStars(); return true;
+  }
   showStars();
 
   // ── 건빵 꾸미기 ──
@@ -105,7 +111,7 @@ const SLOTS = { hat: '모자', eyes: '안경', cape: '등에 다는 것', ship: 
     Game.setDress(() => partsOf(wearing));
     screen('dress', '건빵 꾸미기', '<div id="dress-page" class="page"></div>', drawDress);
     const open = () => go('dress');
-    wallet.onclick = open; $('home-buddy').addEventListener('click', open);
+    wallet.onclick = open;
   }
   function drawDress() {
     const body = page('dress'), top = body.scrollTop; clear(body);
@@ -372,6 +378,6 @@ const SLOTS = { hat: '모자', eyes: '안경', cape: '등에 다는 것', ship: 
   if (FEATURES.myFoe) tile('🎨', '내가 그린 적', () => go('foe'), 'me', 4, '우주게임에 넣기');
 
   // plus.js에서 같이 쓰는 도구
-  window.App = { load, save, on, screen, tile, page, clear, earn, say: say2, searchBox, schools, sidoShort, BODY, partsOf, drawBuddy,
+  window.App = { load, save, on, screen, tile, page, clear, earn, spend, say: say2, searchBox, schools, sidoShort, BODY, partsOf, drawBuddy,
     get wearing() { return FEATURES.dress ? wearing : {}; }, get total() { return total; }, get stars() { return stars; }, get been() { return been; }, get owned() { return owned; }, get days() { return days; } };
 })();

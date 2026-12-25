@@ -15,8 +15,31 @@ const Sfx = (() => {
     jump: () => tone(330, 720, 0, .16, 'triangle', .06), land: () => tone(180, 120, 0, .07, 'sine', .06), hit: () => tone(300, 70, 0, .4, 'sawtooth', .05),
     flip: () => tone(420, 560, 0, .06, 'triangle', .05), win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, f, i * .11, .28, 'triangle', .07))
   };
+  // 배경음악: 숫자는 음 높이(0이 도), 점은 쉼
+  const SONGS = {
+    run: { beat: .17, low: [0, 0, 5, 7], notes: ['4.7.C.7.9.7.4..', '5.9.C.9.7.4.0..', '9.C.E.C.9.7.5..', 'B.D.G.D.B.9.7..'] },
+    room: { beat: .34, low: [0, 9, 5, 7], notes: ['4...7...9.7.4...', '0...4...7...4...', '5...9...C...9...', '7...B...D...7...'] }
+  };
+  const STEP = { 0: 0, 2: 2, 4: 4, 5: 5, 7: 7, 9: 9, B: 11, C: 12, D: 14, E: 16, G: 19 };
+  let song = null, songTimer = 0, songAt = 0, songNo = 0, music = true;
+  const pitch = n => 261.63 * 2 ** (n / 12);
+  function playSong() {
+    if (!song || !ctx) return;
+    while (songAt < ctx.currentTime + .4) {
+      const bar = Math.floor(songNo / 16) % 4, k = songNo % 16, s = song.notes[bar][k], w = Math.max(0, songAt - ctx.currentTime);
+      if (s && s !== '.') tone(pitch(STEP[s]), pitch(STEP[s]), w, song.beat * 1.7, 'triangle', .028);
+      if (k % 8 === 0) tone(pitch(song.low[bar] - 12), pitch(song.low[bar] - 12), w, song.beat * 3.5, 'sine', .05);
+      songNo++; songAt += song.beat;
+    }
+  }
+  const wake = () => { ctx ||= new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === 'suspended') ctx.resume(); };
+  document.addEventListener('visibilitychange', () => { if (!ctx) return; document.hidden ? ctx.suspend() : ctx.resume(); });
   return {
-    set on(v) { on = v; }, get on() { return on; },
+    set on(v) { on = v; }, get on() { return on; }, set musicOn(v) { music = v; if (!v) this.song(null); }, get musicOn() { return music; },
+    song(name) {
+      clearInterval(songTimer); song = null; if (!name || !music) return;
+      try { wake(); song = SONGS[name]; songNo = 0; songAt = ctx.currentTime + .15; playSong(); songTimer = setInterval(playSong, 150); } catch {}
+    },
     play(name) { if (!on) return; try { ctx ||= new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === 'suspended') ctx.resume(); LIST[name](); } catch {} }
   };
 })();
@@ -24,7 +47,9 @@ const Sfx = (() => {
 (() => {
   const { load, save, on, screen, tile, page, clear, earn, say } = App;
   const pick = l => l[Math.floor(Math.random() * l.length)];
-  Sfx.on = load('sfx', true);
+  const short = n => n.replace('초등학교', '초');
+  Sfx.on = load('sfx', true); Sfx.musicOn = load('music', true);
+  on('show', n => Sfx.song({ run: 'run', game: 'run', room: 'room' }[n]));
   document.addEventListener('click', e => { if (e.target.closest('button')) Sfx.play('tap'); }, true);
   on('right', () => Sfx.play('ding')); on('ding', () => Sfx.play('ding')); on('wrong', () => Sfx.play('wrong')); on('earn', () => setTimeout(() => Sfx.play('coin'), 180));
 
@@ -51,6 +76,7 @@ const Sfx = (() => {
     $('mine-card').style.display = id === 'go' ? '' : 'none'; $('me-card').hidden = id !== 'me'; if (id === 'me') drawMe();
     $('home-in').scrollTop = 0;
   }
+  App.retab = () => showTab(tab);
   TABS.forEach(([id, icon, name]) => { const b = add('button', '', 'tab', tabs); add('i', icon, '', b); b.append(name); b.onclick = () => showTab(id); });
 
   // ── 살아 있는 첫 화면: 시간과 계절에 따라 바뀜 ──
@@ -91,100 +117,20 @@ const Sfx = (() => {
   const hop = () => { const g = $('buddy-move'); g.classList.remove('hop'); g.getBoundingClientRect(); g.classList.add('hop'); Sfx.play('jump'); talk(); };
   $('home-buddy').addEventListener('click', hop); $('bubble').onclick = hop;
 
-  // ── 우리 학교: 급식과 시간표 (고른 학교는 이 폰에만 저장) ──
-  let mine = FEATURES.mine ? load('mine', null) : null, cur = null, mineDay = null;
-  const two = n => String(n).padStart(2, '0'), ymd = d => '' + d.getFullYear() + two(d.getMonth() + 1) + two(d.getDate());
-  const toDate = s => new Date(+s.slice(0, 4), +s.slice(4, 6) - 1, +s.slice(6, 8)), plusDay = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
-  const dayWords = d => (d.getMonth() + 1) + '월 ' + d.getDate() + '일 (' + '일월화수목금토'[d.getDay()] + ')';
-  const forNeis = s => ({ name: s.name, gu: GU_SCHOOLS[s.gu].name.replace('세종시', '세종'), office: GU_SCHOOLS[s.gu].office });
-  const rowOf = s => GU_SCHOOLS[s.gu].schools.find(x => x[0] === s.name);
-  const ICON = [['국어', '📖'], ['수학', '🔢'], ['영어', '🔤'], ['사회', '🗺️'], ['과학', '🔬'], ['음악', '🎵'], ['미술', '🎨'], ['체육', '⚽'], ['도덕', '🤝'], ['실과', '🔧'], ['즐거운', '🎈'], ['슬기로운', '💡'], ['바른', '🌱']];
-  const icon = s => (ICON.find(([k]) => s.includes(k)) || [0, '✨'])[1];
-  const kept = {};
-  async function once(key, get) { if (kept[key]) return kept[key]; const v = await get(); return kept[key] = v; }
-  const lessons = (s, d, grade, cls) => once([s.gu, s.name, ymd(d), grade, cls].join(), async () => {
-    const n = forNeis(s), code = await schoolCode(n); if (!code) return [];
-    const q = { SD_SCHUL_CODE: code, ALL_TI_YMD: ymd(d), GRADE: grade, CLASS_NM: cls };
-    let rows = await neis('elsTimetable', q, n.office);
-    if (rows.length >= 5) rows = rows.concat(...await Promise.all([6, 7].map(p => neis('elsTimetable', { ...q, PERIO: p }, n.office))));  // 한 번에 5교시까지만 줘서 나머지는 따로
-    const by = {}; rows.forEach(r => { by[+r.PERIO] ||= (r.ITRT_CNTNT || '').replace(/^[-*\s]+/, '').trim() || '수업'; });
-    return Object.entries(by).sort((a, b) => a[0] - b[0]);
-  });
-  const lunches = (s, from, to) => once(['밥', s.gu, s.name, ymd(from), ymd(to)].join(), async () => {
-    const n = forNeis(s), code = await schoolCode(n); if (!code) return [];
-    return (await neis('mealServiceDietInfo', { SD_SCHUL_CODE: code, MLSV_FROM_YMD: ymd(from), MLSV_TO_YMD: ymd(to) }, n.office)).filter(r => r.MMEAL_SC_NM === '중식');
-  });
-  const dishes = r => r.DDISH_NM.split(/<br\s*\/?>/i).map(l => l.trim().match(/^(.*?)\s*(\([\d.\s]+\))?$/)).filter(m => m && m[1]);
-  const sel = { grade: 3, cls: 1 }; let timeTurn = 0;
-  function drawTimes(box, s, d, change) {
-    const turn = ++timeTurn, row = rowOf(s), counts = row[8] || [1, 1, 1, 1, 1, 1]; clear(box);
-    add('h3', '시간표 📚', '', box);
-    const g = add('div', '', 'picks', box); for (let k = 1; k <= 6; k++) if (counts[k - 1] || !row[8]) add('button', k + '학년', k === sel.grade ? 'on' : '', g).onclick = () => { sel.grade = k; sel.cls = 1; change(); };
-    const n = counts[sel.grade - 1] || 1; if (n > 1) { const c = add('div', '', 'picks', box); for (let k = 1; k <= n; k++) add('button', k + '반', k === sel.cls ? 'on' : '', c).onclick = () => { sel.cls = k; change(); }; }
-    const p = add('p', dayWords(d) + ' 시간표를 가져오는 중...', 'note', box);
-    lessons(s, d, sel.grade, sel.cls).then(list => {
-      if (turn !== timeTurn) return; p.textContent = dayWords(d) + ' ' + sel.grade + '학년 ' + sel.cls + '반';
-      const ul = add('ul', '', 'times', box); list.forEach(([no, what]) => { const li = add('li', '', '', ul); add('em', no + '교시', '', li); add('i', icon(what), '', li); add('span', what, '', li); });
-      if (!list.length) add('p', '이날은 시간표가 없어. 쉬는 날이거나 학교가 아직 안 올렸을 수 있어.', 'note', box);
-    }).catch(() => { if (turn === timeTurn) p.textContent = '지금은 시간표를 못 가져왔어. 인터넷을 확인해줘'; });
-  }
-  const isMine = s => mine && s && mine.gu === s.gu && mine.name === s.name;
-  function markMine() { const b = $('set-mine'); b.hidden = !FEATURES.mine; b.classList.toggle('on', !!isMine(cur)); b.textContent = isMine(cur) ? '⭐ 우리 학교' : '☆ 우리 학교로 정하기'; }
-  on('school', s => { cur = s; if (isMine(s) && mine.grade) { sel.grade = mine.grade; sel.cls = mine.cls; } else { const c = rowOf(s)[8]; if (c && !c[sel.grade - 1]) sel.grade = c.findIndex(n => n) + 1; if (c && sel.cls > c[sel.grade - 1]) sel.cls = 1; } markMine(); });
-  if (FEATURES.mine) on('mealday', d => { const again = () => drawTimes($('school-times'), cur, d, again); again(); }); else $('school-times').hidden = true;
-  $('set-mine').onclick = () => { if (isMine(cur)) return go('mine'); mine = { gu: cur.gu, name: cur.name, grade: sel.grade, cls: sel.cls }; save('mine', mine); markMine(); mineDay = null; say('⭐ 우리 학교로 정했어!'); };
-  const short = n => n.replace('초등학교', '초');
-  const firstDay = () => plusDay(now(), now().getHours() >= 15 ? 1 : 0);  // 오후 3시가 지나면 내일부터
-  async function nextLunch() { const a = firstDay(), rows = await lunches(mine, a, plusDay(a, 12)); return rows[0]; }
-  if (FEATURES.mine) {
-    screen('mine', '우리 학교', '<div id="mine-page" class="page"></div>', drawMine, 'sido');
-    screen('pickmine', '우리 학교 고르기', '<div id="pickmine-page" class="page"></div>', () => { const b = clear(page('pickmine')); add('p', '학교 이름을 써봐. 고른 학교는 이 휴대폰에만 저장돼.', '', b).style.textAlign = 'center'; App.searchBox(b, s => { mine = { gu: s.gu, name: s.name, grade: 3, cls: 1 }; save('mine', mine); mineDay = null; history.back(); drawCard(); }); }, 'sido');
-  }
-  async function drawMine() {
-    if (!mine) return; const me = mine, body = clear(page('mine')); Object.assign(sel, { grade: mine.grade || 3, cls: mine.cls || 1 });
-    const top = add('div', '', 'box', body); add('h3', mine.name, '', top); const nav = add('div', '', 'day', top);
-    const prev = add('button', '◀', '', nav), label = add('span', '...', '', nav), next = add('button', '▶', '', nav); prev.setAttribute('aria-label', '하루 전'); next.setAttribute('aria-label', '다음 날');
-    add('h3', '급식 🍚', '', top); const food = add('div', '가져오는 중...', '', top); food.style.lineHeight = 1.8; const note = add('p', '', 'note', top), times = add('div', '', 'box', body); times.style.textAlign = 'left';
-    add('button', '🏫 학교 화면 보기', 'big', body).onclick = () => go('school:' + mine.gu + ':' + GU_SCHOOLS[mine.gu].schools.findIndex(x => x[0] === mine.name));
-    add('button', '다른 학교로 바꾸기', 'big soft', body).onclick = () => go('pickmine');
-    add('button', '우리 학교 지우기', 'big soft', body).onclick = () => { mine = null; save('mine', null); history.back(); drawCard(); };
-    if (!mineDay) { mineDay = firstDay(); try { const r = await nextLunch(); if (r) mineDay = toDate(r.MLSV_YMD); } catch {} if (mine !== me || history.state !== 'mine') return; }
-    const again = () => { mine.grade = sel.grade; mine.cls = sel.cls; save('mine', mine); drawTimes(times, mine, mineDay, again); };
-    const day = async () => {
-      const d = mineDay; label.textContent = dayWords(d); food.textContent = '가져오는 중...'; note.textContent = ''; again();
-      try { const [r] = await lunches(mine, d, d); if (d !== mineDay) return; food.textContent = ''; if (!r) food.textContent = '이날은 급식 정보가 없어'; else { dishes(r).forEach(m => { const p = add('div', m[1] + ' ', '', food); if (m[2]) add('small', m[2], '', p); }); note.textContent = (r.CAL_INFO || '') + ' · 괄호 숫자는 알레르기 번호야'; } }
-      catch { if (d === mineDay) food.textContent = '지금은 급식표를 못 가져왔어. 인터넷을 확인해줘'; }
-    };
-    prev.onclick = () => { mineDay = plusDay(mineDay, -1); day(); }; next.onclick = () => { mineDay = plusDay(mineDay, 1); day(); }; day();
-  }
-  async function drawCard() {
-    const box = $('mine-card'); if (!FEATURES.mine) return;
-    const show = c => { box.innerHTML = ''; const b = add('button', '', '', box); b.onclick = () => go(mine ? 'mine' : 'pickmine'); add('b', c.title, '', b); if (c.food) add('p', '🍚 ' + c.food, '', b); if (c.time && c.time.length) { const l = add('div', '', 'lessons', b); c.time.forEach(([n, w]) => add('span', n + ' ' + w.slice(0, 6), '', l)); } if (c.words) add('p', c.words, '', b); };
-    if (!mine) return show({ title: '🏫 우리 학교를 정해줘', words: '급식과 시간표가 여기에 바로 나와!' });
-    const me = mine, key = [me.gu, me.name, me.grade, me.cls, ymd(firstDay())].join(), old = load('mine-card', {});
-    show(old.key === key ? old : { title: '🏫 ' + short(me.name), words: '급식과 시간표를 가져오는 중...' });
-    try {
-      const r = await nextLunch(), d = r ? toDate(r.MLSV_YMD) : null, list = d ? await lessons(me, d, me.grade, me.cls) : [];
-      if (mine !== me) return; const same = d && ymd(d) === ymd(now()), c = { key, title: '🏫 ' + short(me.name) + ' · ' + (d ? (same ? '오늘' : dayWords(d)) : ''), food: r ? dishes(r).map(m => m[1]).join(' · ') : '', time: list, words: r ? '' : '당분간 급식이 없어. 방학인가 봐!' };
-      show(c); save('mine-card', c);
-    } catch { if (mine === me && old.key !== key) show({ title: '🏫 ' + short(me.name), words: '인터넷이 되면 급식과 시간표가 나와' }); }
-  }
-
   // ── 도감 목록에 작은 사진 붙이기 ──
-  const thumbs = load('thumbs', {}); let asking = false;
+  const thumbs = load('thumbs15', {}), waiting = {}; const picKey = g => (g.pic || g.wiki).join('|');
   function paintThumbs() { document.querySelectorAll('#guns-list .thumb[data-wiki]').forEach(e => { const u = thumbs[e.dataset.wiki]; e.classList.toggle('fit', bookId === 'guns'); if (u) e.style.backgroundImage = 'url("' + u.replace(/"/g, '%22') + '")'; }); }
-  on('book', async id => {
-    paintThumbs(); if (asking || BOOKS[id].items[0].flag) return; asking = true;
-    const by = {}; BOOKS[id].items.forEach(g => { const [l, t] = g.pic || g.wiki; if (!(l + '|' + t in thumbs)) (by[l] ||= new Set()).add(t); });
-    try {
-      for (const l in by) { const all = [...by[l]]; for (let i = 0; i < all.length; i += 50) {
-        const names = all.slice(i, i + 50), res = await fetch('https://' + l + '.wikipedia.org/w/api.php?' + new URLSearchParams({ action: 'query', format: 'json', formatversion: 2, origin: '*', redirects: 1, prop: 'pageimages', piprop: 'thumbnail', pithumbsize: 250, pilimit: 50, pilicense: 'free', titles: names.join('|') })), q = (await res.json()).query;
-        const to = {}; [...(q.normalized || []), ...(q.redirects || [])].forEach(r => { to[r.from] = r.to; }); const pic = {}; q.pages.forEach(p => { pic[p.title] = p.thumbnail ? p.thumbnail.source : ''; });
-        names.forEach(n => { let t = n; for (let k = 0; k < 3 && to[t]; k++) t = to[t]; thumbs[l + '|' + n] = pic[t] || ''; });
-      } }
-      save('thumbs', thumbs); paintThumbs();
-    } catch {} asking = false;
-  });
+  const loadThumbs = id => waiting[id] ||= (async () => {
+    const by = {}; BOOKS[id].items.forEach(g => { const [l, n] = g.pic || g.wiki; if (!(l + '|' + n in thumbs)) (by[l] ||= new Set()).add(n); });
+    for (const l in by) { const all = [...by[l]]; for (let i = 0; i < all.length; i += 50) {
+      const names = all.slice(i, i + 50), res = await fetch('https://' + l + '.wikipedia.org/w/api.php?' + new URLSearchParams({ action: 'query', format: 'json', formatversion: 2, origin: '*', redirects: 1, prop: 'pageimages', piprop: 'thumbnail', pithumbsize: 330, pilimit: 50, pilicense: 'free', titles: names.join('|') })), q = (await res.json()).query;
+      const to = {}; [...(q.normalized || []), ...(q.redirects || [])].forEach(r => { to[r.from] = r.to; }); const pic = {}; q.pages.forEach(p => { pic[p.title] = p.thumbnail ? p.thumbnail.source : ''; });
+      names.forEach(n => { let x = n; for (let k = 0; k < 3 && to[x]; k++) x = to[x]; thumbs[l + '|' + n] = pic[x] || ''; });
+    } }
+    save('thumbs15', thumbs);
+  })().catch(e => { waiting[id] = null; throw e; });
+  App.photos = async id => { await loadThumbs(id); return BOOKS[id].items.map(g => [g, thumbs[picKey(g)]]).filter(x => x[1]); };
+  on('book', id => { paintThumbs(); if (!BOOKS[id].items[0].flag) loadThumbs(id).then(paintThumbs, () => {}); });
   $('gun-body').addEventListener('click', e => { if (!e.target.matches('#gun-photo img')) return; const z = document.createElement('div'), i = new Image(); z.id = 'zoom-photo'; i.src = e.target.src; i.alt = e.target.alt; z.append(i); z.onclick = () => z.remove(); document.body.append(z); });
   on('show', () => { const z = $('zoom-photo'); if (z) z.remove(); });
 
@@ -263,7 +209,7 @@ const Sfx = (() => {
 
   // ── 배지와 레벨 ──
   const num = k => Number(load(k, 0)) || 0, count = k => load(k, []).length, visits = () => Object.values(App.been).reduce((a, b) => a + b.length, 0);
-  const MEDALS = [['🥾', '첫 발걸음', '학교 1곳 구경', () => visits() >= 1], ['🎒', '학교 박사', '학교 50곳 구경', () => visits() >= 50], ['🗺️', '지도 정복자', '30개 지역 정복', () => Object.keys(App.been).length >= 30], ['⭐', '별사탕 부자', '모두 200개 모으기', () => App.total >= 200], ['🌟', '별사탕 왕', '모두 1,000개 모으기', () => App.total >= 1000], ['🧠', '퀴즈왕', '상식퀴즈 10점 만점', () => num('quiz-best') >= 10], ['🎖️', '총 박사', '아는 총 50가지', () => count('guns-known') >= 50], ['🪖', '탈것 박사', '아는 탈것 30가지', () => count('army-known') >= 30], ['🌍', '세계 여행가', '아는 나라 30곳', () => count('world-known') >= 30], ['🚩', '국기왕', '나라 퀴즈 9점', () => num('world-quiz-best') >= 9], ['🚀', '우주 영웅', '우주게임 10,000점', () => num('game-best') >= 10000], ['🏃', '바람돌이 건빵', '달리기 500m', () => num('run-best') >= 500], ['🃏', '기억력 천재', '짝 맞추기 어려움을 20번 안에', () => num('match-12') && num('match-12') <= 20], ['🔥', '감이 좋아', '더 많은 학교 7번 연속', () => num('more-best') >= 7], ['📅', '꾸준함', '오늘의 도전 7일', () => App.days.length >= 7], ['👑', '멋쟁이', '꾸미기 물건 6개', () => App.owned.length >= 6]];
+  const MEDALS = [['🥾', '첫 발걸음', '학교 1곳 구경', () => visits() >= 1], ['🎒', '학교 박사', '학교 50곳 구경', () => visits() >= 50], ['🗺️', '지도 정복자', '30개 지역 정복', () => Object.keys(App.been).length >= 30], ['⭐', '별사탕 부자', '모두 200개 모으기', () => App.total >= 200], ['🌟', '별사탕 왕', '모두 1,000개 모으기', () => App.total >= 1000], ['🧠', '퀴즈왕', '상식퀴즈 10점 만점', () => num('quiz-best') >= 10], ['🎖️', '총 박사', '아는 총 50가지', () => count('guns-known') >= 50], ['🪖', '탈것 박사', '아는 탈것 30가지', () => count('army-known') >= 30], ['🌍', '세계 여행가', '아는 나라 30곳', () => count('world-known') >= 30], ['🚩', '국기왕', '나라 퀴즈 9점', () => num('world-quiz-best') >= 9], ['🚀', '우주 영웅', '우주게임 10,000점', () => num('game-best') >= 10000], ['🏃', '바람돌이 건빵', '달리기 500m', () => num('run-best') >= 500], ['🃏', '기억력 천재', '짝 맞추기 어려움을 20번 안에', () => num('match-12') && num('match-12') <= 20], ['🔥', '감이 좋아', '더 많은 학교 7번 연속', () => num('more-best') >= 7], ['📅', '꾸준함', '오늘의 도전 7일', () => App.days.length >= 7], ['👑', '멋쟁이', '꾸미기 물건 6개', () => App.owned.length >= 6], ['📷', '사진 탐정', '사진 퀴즈 9점', () => num('photo-guns') >= 9 || num('photo-army') >= 9], ['🛋️', '집 꾸미기 왕', '방에 물건 8개', () => count('room-have') >= 8]];
   let medals = load('badges', []);
   function checkMedals() { if (!FEATURES.badge) return; const fresh = MEDALS.filter(m => !medals.includes(m[1]) && m[3]()); if (!fresh.length) return; medals.push(...fresh.map(m => m[1])); save('badges', medals); setTimeout(() => { say('🏅 새 배지! ' + fresh.map(m => m[1]).join(', ')); confetti(); }, 1900); }
   if (FEATURES.badge) { screen('badge', '내 배지', '<div id="badge-page" class="page"></div>', () => { const b = clear(page('badge')); add('p', medals.length + ' / ' + MEDALS.length + '개 모았어!', '', b).style.textAlign = 'center'; const g = add('div', '', 'medals', b); MEDALS.forEach(([i, n, how]) => { const got = medals.includes(n), m = add('div', '', got ? 'on' : '', g); add('i', i, '', m); add('b', n, '', m); m.append(how); }); }); tile('🏅', '내 배지', () => go('badge'), 'me', 3, MEDALS.length + '개 모으기'); }
@@ -273,9 +219,10 @@ const Sfx = (() => {
     const lv = 1 + Math.floor(Math.sqrt(App.total / 10)), from = (lv - 1) ** 2 * 10, to = lv ** 2 * 10; card.innerHTML = '';
     add('b', 'Lv.' + lv + ' ' + LV[Math.min(LV.length - 1, Math.floor((lv - 1) / 3))], '', card); add('i', '', '', add('div', '', 'bar', card)).style.width = (App.total - from) / (to - from) * 100 + '%';
     add('p', '다음 레벨까지 별사탕 ' + (to - App.total) + '개 · 지금까지 모은 별사탕 ' + App.total.toLocaleString() + '개', '', card);
-    const l = add('label', '🔊 버튼 소리', '', card), c = document.createElement('input'); c.type = 'checkbox'; c.checked = Sfx.on; c.onchange = () => { Sfx.on = c.checked; save('sfx', c.checked); Sfx.play('ding'); }; l.append(c);
+    const sw = (name, now, set) => { const l = add('label', name, '', card), c = document.createElement('input'); c.type = 'checkbox'; c.checked = now; c.onchange = () => { set(c.checked); Sfx.play('ding'); }; l.append(c); };
+    sw('🔊 버튼 소리', Sfx.on, v => { Sfx.on = v; save('sfx', v); }); sw('🎵 게임 배경음악', Sfx.musicOn, v => { Sfx.musicOn = v; save('music', v); });
   }
 
-  on('earn', checkMedals); on('show', name => { if (name === 'home') { drawScene(); talk(); drawCard(); showTab(tab); checkMedals(); } });
-  drawScene(); talk(); showTab('go'); drawCard(); checkMedals();
+  on('earn', checkMedals); on('show', name => { if (name === 'home') { drawScene(); talk(); showTab(tab); checkMedals(); } });
+  drawScene(); talk(); showTab('go'); checkMedals();
 })();
