@@ -22,6 +22,7 @@ const FEATURES = {
   cannon: true,    // 별사탕 대포 (둘이서 대결)
   calc: true,      // 계산 로켓
   mission: true,   // 오늘의 미션
+  jets: true,      // 전투기 도감, 카드 대결, 경주
   rest: true       // 30분마다 눈 쉬기 알림
 };
 

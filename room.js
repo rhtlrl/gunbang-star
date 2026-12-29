@@ -71,7 +71,7 @@
   if (!FEATURES.photo) { App.retab(); return; }
   screen('photo', '사진 보고 맞히기', '<div id="photo-page" class="page"></div>', () => {
     const b = clear(page('photo')), box = add('div', '', 'box', b); add('h3', '사진만 보고 이름을 맞혀봐!', '', box); add('p', '한 판에 10문제야. 인터넷이 필요해.', '', box);
-    [['guns', '🎖️ 총'], ['army', '🪖 탱크·비행기·배']].forEach(([id, name]) => { const best = load('photo-' + id, 0); add('button', name + (best ? ' (최고 ' + best + '점)' : ''), 'big', b).onclick = async () => {
+    [['guns', '🎖️ 총'], ...(BOOKS.jets ? [['jets', '✈️ 전투기']] : []), ['army', '🪖 탱크·비행기·배']].forEach(([id, name]) => { const best = load('photo-' + id, 0); add('button', name + (best ? ' (최고 ' + best + '점)' : ''), 'big', b).onclick = async () => {
       const wait = add('p', '사진을 가져오는 중...', '', b); wait.style.textAlign = 'center';
       try { const list = await App.photos(id); if (list.length < 10) throw 0; go('quiz'); startQuiz(() => make(id, list), '사진 퀴즈', 'photo-' + id); } catch { wait.textContent = '지금은 사진을 못 가져왔어. 인터넷을 확인해줘'; }
     }; });

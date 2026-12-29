@@ -58,12 +58,13 @@
   // ★ [이름, 그림, 무슨 일이 생기면, 몇 번, 하러 가는 곳, 필요한 기능]
   const MISSIONS = {
     school: ['학교 3곳 구경하기', '🏫', 3, 'korea'], right: ['퀴즈 5문제 맞히기', '🧠', 5, 'quiz'], calc: ['계산 10문제 맞히기', '🧮', 10, 'calc', 'calc'], book: ['도감에서 3가지 살펴보기', '📚', 3, 'book:guns'],
-    game: ['우주게임 한 판', '🚀', 1, 'game'], cannon: ['별사탕 대포 한 판', '💥', 1, 'cannon', 'cannon'], run: ['건빵 달리기 한 판', '🏃', 1, 'run', 'run'], match: ['짝 맞추기 한 판', '🃏', 1, 'match', 'match'], snack: ['건빵에게 간식 주기', '🍬', 1, 'room', 'room']
+    game: ['우주게임 한 판', '🚀', 1, 'game'], cannon: ['별사탕 대포 한 판', '💥', 1, 'cannon', 'cannon'], run: ['건빵 달리기 한 판', '🏃', 1, 'run', 'run'], match: ['짝 맞추기 한 판', '🃏', 1, 'match', 'match'], snack: ['건빵에게 간식 주기', '🍬', 1, 'room', 'room'],
+    jetcard: ['전투기 카드 대결 한 판', '🎴', 1, 'jetcard', 'jets'], jetrace: ['전투기 경주 3번', '🏁', 3, 'jetrace', 'jets']
   };
   let plan = null; const box = document.createElement('div'); box.id = 'mission-card'; if (FEATURES.mission) $('tiles').before(box);
   function ready() {
     if (plan && plan.day === today()) return; plan = load('mission', null); if (plan && plan.day === today()) return;
-    const can = l => mix(l.filter(k => !MISSIONS[k][4] || FEATURES[MISSIONS[k][4]])); const study = can(['school', 'right', 'calc', 'book']), play = can(['game', 'cannon', 'run', 'match', 'snack']); plan = { day: today(), list: [...study.slice(0, 2), play[0]].map(k => [k, 0]), all: false, seen: [] }; save('mission', plan);
+    const can = l => mix(l.filter(k => !MISSIONS[k][4] || FEATURES[MISSIONS[k][4]])); const study = can(['school', 'right', 'calc', 'book']), play = can(['game', 'cannon', 'run', 'match', 'snack', 'jetcard', 'jetrace']); plan = { day: today(), list: [...study.slice(0, 2), play[0]].map(k => [k, 0]), all: false, seen: [] }; save('mission', plan);
   }
   function bump(k, id) {
     if (!FEATURES.mission) return; ready(); const m = plan.list.find(x => x[0] === k); if (!m || m[1] >= MISSIONS[k][2]) return; if (id) { if (plan.seen.includes(id)) return; plan.seen.push(id); }
