@@ -30,7 +30,10 @@ const Cannon = (() => {
   const P = {}, path = d => P[d] ||= new Path2D(d);
   const top = x => land[clamp(Math.round(x), 0, W)], pull = () => CANNON.gravity * (place.light || 1);
 
-  let trip = 0, gust = 1, miss = 0;
+  let trip = 0, gust = 1, miss = 0, rich = false, w3 = null; const note = (n, d) => { if (rich && World3D.host === w3.host) World3D.stage.fx(n, d); };
+  const peek = { PLACES, POWER: CANNON.power, land: () => land, muzzle: m => muzzle(m), pull: () => pull(), get H() { return H; }, get place() { return place; }, get men() { return men; }, get two() { return two; }, get mode() { return mode; }, get turn() { return turn; }, get wind() { return wind; }, get aim() { return aim; }, get balls() { return balls; }, get old() { return old; }, get balloon() { return balloon; } };
+  function enter() { leave(); w3.tell(); if (w3.use()) World3D.load().then(() => { if (!on || rich || mode === 'menu' || !men.length) return; rich = true; cancelAnimationFrame(id); World3D.open(w3.host, 'cannon', peek, dt => { if (mode !== 'menu') { step(Math.min(.034, dt)); draw(); } }); }, () => w3.tell()); }
+  function leave() { if (!rich) return; rich = false; if (World3D.host === w3.host) World3D.close(); if (on) { last = performance.now(); id = requestAnimationFrame(loop); } }
   function start(isTwo, lv, no = 0) {
     trip = no; const T = TRIP[no - 1]; gust = T ? T[4] : 1; miss = T ? T[3] : [0, .15, .065, .02][lv];
     two = isTwo; level = lv; place = PLACES[T ? T[0] : Math.floor(Math.random() * PLACES.length)]; const got = App.load('cannon-trip', []).filter(Boolean).length; balls = []; bits = []; pops = []; trail = []; old = [[], []]; round = 0; balloon = null; shake = 0;
@@ -52,18 +55,18 @@ const Cannon = (() => {
   function fire(m, ang, pow) {
     m.ang = ang; const [x, y] = muzzle(m), v = CANNON.power * pow; if (kind !== 'one') m.left[kind]--;
     balls = (kind === 'three' ? [-.075, 0, .075] : [0]).map((d, i) => ({ x, y, vx: Math.cos(ang + d) * v, vy: -Math.sin(ang + d) * v, kind, main: i === (kind === 'three' ? 1 : 0), life: 0, hop: kind === 'bounce' ? 2 : 0 }));
-    trail = []; mode = 'fly'; m.kick = 1; Sfx.play('fire'); tell(); for (let i = 0; i < 10; i++) bits.push({ x, y, vx: Math.cos(ang) * rnd(30, 140) + rnd(-40, 40), vy: -Math.sin(ang) * rnd(30, 140) + rnd(-40, 40), life: rnd(.2, .5), full: .5, r: rnd(4, 9), color: '#fff' });
+    trail = []; mode = 'fly'; m.kick = 1; Sfx.play('fire'); note('fire', { x, y }); tell(); if (!rich) for (let i = 0; i < 10; i++) bits.push({ x, y, vx: Math.cos(ang) * rnd(30, 140) + rnd(-40, 40), vy: -Math.sin(ang) * rnd(30, 140) + rnd(-40, 40), life: rnd(.2, .5), full: .5, r: rnd(4, 9), color: '#fff' });
   }
   function boom(x, y, k) {
-    const [, , r, power] = CANNON.shots[k]; shake = Math.max(shake, r / 7); Sfx.play('boom'); if (navigator.vibrate) navigator.vibrate(k === 'big' ? 90 : 40);
+    const [, , r, power] = CANNON.shots[k]; note('boom', { x, y, r, k }); if (!rich) shake = Math.max(shake, r / 7); Sfx.play('boom'); if (navigator.vibrate) navigator.vibrate(k === 'big' ? 90 : 40);
     for (let i = Math.max(0, Math.ceil(x - r)); i <= Math.min(W, x + r); i++) { const s = Math.sqrt(r * r - (i - x) ** 2), a = Math.max(land[i], y - s), b = y + s; if (b > a) land[i] = Math.min(H - 40, land[i] + b - a); }
-    for (let i = 0; i < r * .9; i++) { const a = rnd(0, 6.28), v = rnd(40, r * 6); bits.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 70, life: rnd(.4, 1), full: 1, r: rnd(2.5, 7), color: [place.c[4], place.c[3], '#ffd35c', '#ff9ebb', '#fff'][i % 5], fall: 1 }); }
-    bits.push({ x, y, ring: r, life: .35, full: .35 }); let hit = false;
+    if (!rich) for (let i = 0; i < r * .9; i++) { const a = rnd(0, 6.28), v = rnd(40, r * 6); bits.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 70, life: rnd(.4, 1), full: 1, r: rnd(2.5, 7), color: [place.c[4], place.c[3], '#ffd35c', '#ff9ebb', '#fff'][i % 5], fall: 1 }); }
+    if (!rich) bits.push({ x, y, ring: r, life: .35, full: .35 }); let hit = false;
     men.forEach((m, i) => { const d = Math.hypot(m.x - x, m.y - 18 - y); if (d > r + 20) return; let n = Math.round(power * clamp(1.15 - d / (r + 26), .15, 1)); if (i === turn) n = Math.ceil(n / 2); m.hp = Math.max(0, m.hp - n); m.hurt = .6; m.vy = -110; pops.push({ x: m.x, y: m.y - 88, w: '-' + n, life: 1.4, color: '#ff6b6b' }); if (i !== turn) hit = n > power * .8 ? 2 : 1; });
     return hit;
   }
   function win(i) {
-    mode = 'over'; wait = 0; balls = []; men[i].happy = 1; const mine = two || i === 0;
+    mode = 'over'; wait = 0; balls = []; men[i].happy = 1; note('party', men[i]); const mine = two || i === 0;
     document.dispatchEvent(new CustomEvent('app:played', { detail: 'cannon' }));
     if (trip && i === 0) { const l = App.load('cannon-trip', []), n = men[0].hp >= 70 ? 3 : men[0].hp >= 35 ? 2 : 1, first = !l[trip - 1]; for (let k = 0; k < trip; k++) l[k] ||= 0; l[trip - 1] = Math.max(l[trip - 1], n); App.save('cannon-trip', l); men[0].stars = n; men[0].first = first; App.earn(first ? 4 + trip : 2, '대포 여행'); }
     else if (!two && i === 0) { const k = 'cannon-win' + level; App.save(k, App.load(k, 0) + 1); App.earn([0, 3, 5, 8][level], '별사탕 대포'); } else if (two) App.earn(3, '즐거운 대결');
@@ -96,7 +99,7 @@ const Cannon = (() => {
       const n = 3, d = dt / n;
       for (let s = 0; s < n; s++) balls.forEach(b => {
         if (b.gone) return; b.life += d; b.vx += wind * d; b.vy += pull() * d; b.x += b.vx * d; b.y += b.vy * d;
-        if (balloon && Math.hypot(b.x - balloon.x, b.y - balloon.y) < 30) { const m = me(), n = Math.min(25, m.max - m.hp); m.hp += n; pops.push({ x: balloon.x, y: balloon.y - 20, w: n ? '🥛 힘 +' + n : '🥛 명중!', life: 1.6, color: '#7fe0a0' }); for (let i = 0; i < 16; i++) { const a = rnd(0, 6.28); bits.push({ x: balloon.x, y: balloon.y, vx: Math.cos(a) * 120, vy: Math.sin(a) * 120, life: .6, full: .6, r: 5, color: '#ff9ebb', fall: 1 }); } balloon = null; Sfx.play('win'); }
+        if (balloon && Math.hypot(b.x - balloon.x, b.y - balloon.y) < 30) { const m = me(), n = Math.min(25, m.max - m.hp); m.hp += n; pops.push({ x: balloon.x, y: balloon.y - 20, w: n ? '🥛 힘 +' + n : '🥛 명중!', life: 1.6, color: '#7fe0a0' }); note('pop', balloon); if (!rich) for (let i = 0; i < 16; i++) { const a = rnd(0, 6.28); bits.push({ x: balloon.x, y: balloon.y, vx: Math.cos(a) * 120, vy: Math.sin(a) * 120, life: .6, full: .6, r: 5, color: '#ff9ebb', fall: 1 }); } balloon = null; Sfx.play('win'); }
         const foe = men.find((m, i) => (i !== turn || b.life > .35) && Math.hypot(b.x - m.x, b.y - m.y + 22) < 26);
         if (!foe && b.hop && b.x >= 2 && b.x <= W - 2 && b.y > top(b.x) && b.y < H - 40) {  // 통통: 땅 기울기대로 튕기기
           const a = Math.atan2(top(b.x + 5) - top(b.x - 5), 10), nx = Math.sin(a), ny = -Math.cos(a), dot = b.vx * nx + b.vy * ny; b.vx = (b.vx - 2 * dot * nx) * .72; b.vy = (b.vy - 2 * dot * ny) * .72; b.y = top(b.x) - 2; b.hop--; Sfx.play('jump'); return;
@@ -125,7 +128,7 @@ const Cannon = (() => {
     if (mode === 'aim' && i === turn) { c.beginPath(); const b = y - 96 + Math.sin(t * 5) * 4; c.moveTo(x - 9, b); c.lineTo(x + 9, b); c.lineTo(x, b + 11); c.fillStyle = '#ffd35c'; c.fill(); c.strokeStyle = '#2b3a67'; c.lineWidth = 2; c.stroke(); }
   }
   function draw() {
-    const k = cv.width / W; c.setTransform(k, 0, 0, k, 0, 0); if (shake) c.translate(rnd(-1, 1) * shake, rnd(-1, 1) * shake);
+    const k = cv.width / W; c.setTransform(k, 0, 0, k, 0, 0); if (rich) { c.clearRect(0, 0, W, H); return hud(k); } if (shake) c.translate(rnd(-1, 1) * shake, rnd(-1, 1) * shake);
     const q = place.c, s = c.createLinearGradient(0, 0, 0, H * .8); s.addColorStop(0, q[0]); s.addColorStop(1, q[1]); c.fillStyle = s; c.fillRect(-20, -20, W + 40, H + 40);
     if (place.stars) { c.fillStyle = '#fff'; for (let i = 0; i < 60; i++) { c.globalAlpha = .4 + .6 * Math.abs(Math.sin(t + i)); c.fillRect(i * 241.7 % W, i * 157.3 % (H * .6), i % 4 ? 2 : 3.5, i % 4 ? 2 : 3.5); } c.globalAlpha = 1; }
     c.beginPath(); c.arc(W * .8, H * .2, place.stars ? 40 : 32, 0, 7); c.fillStyle = place.sun; c.fill(); if (place.stars) { c.fillStyle = '#6cc070'; c.beginPath(); c.ellipse(W * .78, H * .19, 14, 9, .5, 0, 7); c.ellipse(W * .82, H * .215, 11, 7, -.4, 0, 7); c.fill(); }
@@ -148,7 +151,12 @@ const Cannon = (() => {
     trail.forEach(([x, y], i) => { if (mode !== 'fly') return; c.globalAlpha = Math.max(0, 1 - (trail.length - i) / 16); c.beginPath(); c.arc(x, y, 5, 0, 7); c.fillStyle = '#fff6cf'; c.fill(); }); c.globalAlpha = 1;
     balls.forEach(b => { if (b.gone) return; if (b.y < 10) { c.beginPath(); c.moveTo(b.x, 96); c.lineTo(b.x - 11, 114); c.lineTo(b.x + 11, 114); c.fillStyle = '#ffd35c'; c.fill(); } star(b.x, b.y, b.kind === 'big' ? 17 : b.kind === 'three' ? 8 : 11, { big: '#ff9ebb', bounce: '#7fe0a0', dig: '#c98f45' }[b.kind] || '#ffd35c'); });
     bits.forEach(b => { c.globalAlpha = clamp(b.life / b.full * 1.5, 0, 1); if (b.ring) { c.beginPath(); c.arc(b.x, b.y, b.ring * (1.25 - b.life / b.full * .7), 0, 7); c.fillStyle = '#fff4c4'; c.fill(); } else { c.beginPath(); c.arc(b.x, b.y, b.r, 0, 7); c.fillStyle = b.color; c.fill(); } }); c.globalAlpha = 1;
-    pops.forEach(p => { c.globalAlpha = Math.min(1, p.life * 2); words(p.w, p.x, p.y, p.big ? 46 : 30, p.color); }); c.globalAlpha = 1; c.setTransform(k, 0, 0, k, 0, 0);
+    hud(k);
+  }
+  // 글자와 힘 표시 (3D에서도 같이 씀)
+  function hud(k) {
+    if (rich && aim) { const m = me(), q = World3D.stage.map(m.x, m.y + 34), x = clamp(q[0] * W, 50, W - 50), y = q[1] * H; box(x - 45, y, 90, 15, 7, '#2b3a67'); box(x - 43, y + 2, Math.max(9, 86 * aim.pow), 11, 5, aim.pow > .8 ? '#ff6b6b' : aim.pow > .5 ? '#ffd35c' : '#7fe0a0'); }
+    pops.forEach(p => { c.globalAlpha = Math.min(1, p.life * 2); const q = rich && !p.big && World3D.stage.map(p.x, p.y); words(p.w, q ? clamp(q[0] * W, 40, W - 40) : p.x, q ? q[1] * H : p.y, p.big ? 46 : 30, p.color); }); c.globalAlpha = 1; c.setTransform(k, 0, 0, k, 0, 0);
     // 위쪽 표시
     men.forEach((m, i) => { const x = i ? W - 206 : 10, col = i ? (two ? '#e2607a' : '#8a9a78') : '#4f8fe8'; box(x, 12, 196, 46, 16, turn === i && mode !== 'over' ? '#ffffff' : '#ffffffb0'); c.font = '400 19px Jua, sans-serif'; c.textAlign = i ? 'right' : 'left'; c.fillStyle = '#2b3a67'; c.fillText(m.name, i ? x + 182 : x + 14, 33); c.textAlign = i ? 'left' : 'right'; c.fillText(Math.ceil(m.show), i ? x + 14 : x + 182, 33); box(x + 13, 40, 170, 10, 5, '#d5dcef'); const w = 170 * m.show / m.max; if (w > 4) box(i ? x + 183 - w : x + 13, 40, w, 10, 5, m.show < 30 ? '#ff6b6b' : col); });
     const n = Math.round(Math.abs(wind) / 19); words(wind ? (wind < 0 ? '◀'.repeat(n || 1) : '') + ' 바람 ' + (n || 1) + ' ' + (wind > 0 ? '▶'.repeat(n || 1) : '') : '바람 없음', W / 2, 86, 20);
@@ -156,8 +164,8 @@ const Cannon = (() => {
     if (mode === 'think') words(men[1].name + '이 생각하는 중...', W / 2, 120, 20);
     if (mode === 'over' && wait > .3) { const i = men.findIndex(m => m.happy); words(two ? men[i].name + ' 승리! 🎉' : i ? '아쉬워! 다시 해보자' : trip ? '통과! ' + '⭐'.repeat(men[0].stars) : '내가 이겼다! 🎉', W / 2, H * .3, 40, '#ffd35c'); }
   }
-  function loop(now) { if (!on) return; const dt = Math.min(.034, (now - last) / 1000 || 0); last = now; if (mode !== 'menu') { step(dt); draw(); } id = requestAnimationFrame(loop); }
-  function size() { const b = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); if (!b.width) return; if (mode === 'menu') H = clamp(W * b.height / b.width, 620, 1300); cv.width = Math.round(b.width * d); cv.height = Math.round(b.width * d * H / W); }
+  function loop(now) { if (!on || rich) return; const dt = Math.min(.034, (now - last) / 1000 || 0); last = now; if (mode !== 'menu') { step(dt); draw(); } id = requestAnimationFrame(loop); }
+  function size() { const b = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); if (!b.width) return; if (rich) World3D.fit(); if (mode === 'menu') H = clamp(W * b.height / b.width, 620, 1300); cv.width = Math.round(b.width * d); cv.height = Math.round(b.width * d * H / W); }
   function at(e) { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left) / b.width * W, (e.clientY - b.top) / b.width * W]; }
   return {
     init(canvas, f) {
@@ -167,8 +175,8 @@ const Cannon = (() => {
       const up = e => { if (e.pointerId !== finger) return; finger = null; drag = null; const a = aim; aim = null; if (a && mode === 'aim' && e.type === 'pointerup') fire(me(), a.ang, a.pow); };
       addEventListener('pointerup', up); addEventListener('pointercancel', up); addEventListener('resize', () => { if (on) size(); });
     },
-    open() { if (on) return; on = true; mode = 'menu'; size(); last = performance.now(); id = requestAnimationFrame(loop); }, close() { on = false; walk = 0; cancelAnimationFrame(id); },
-    start(a, b, no) { mode = 'menu'; size(); start(a, b, no); }, walk(n) { walk = n; }, pick(k) { if (mode === 'aim' && me().left[k] > 0) { kind = k; tell(); } }, menu() { mode = 'menu'; tell(); },
+    open() { if (on) return; on = true; mode = 'menu'; size(); last = performance.now(); id = requestAnimationFrame(loop); }, close() { if (rich && World3D.host === w3.host) World3D.close(); rich = false; on = false; walk = 0; cancelAnimationFrame(id); }, get rich() { return rich; },
+    start(a, b, no) { if (!w3 && typeof World3D !== 'undefined') { w3 = World3D.wrap(cv, 'cannon-3d', 'cannon', () => { if (w3.use()) enter(); else leave(); }, cv.parentElement); w3.flip.classList.add('up'); } leave(); mode = 'menu'; size(); start(a, b, no); if (w3) enter(); }, walk(n) { walk = n; }, pick(k) { if (mode === 'aim' && me().left[k] > 0) { kind = k; tell(); } }, menu() { mode = 'menu'; tell(); },
     get s() { return { mode, turn, two, trip, level, kind, fuel, wind, men, balls, place, round, left: men[turn] && men[turn].left }; }, _test: { step, draw, plan, fire, set wind(v) { wind = v; }, set place(i) { place = PLACES[i]; }, land: () => land }
   };
 })();

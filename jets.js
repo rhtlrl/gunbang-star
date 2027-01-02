@@ -40,41 +40,45 @@ if (FEATURES.jets) (() => {
   // ── 카드 대결: 한 가지를 골라 더 센 쪽이 이김 ──
   const STATS = [['속도', '💨', g => g.kmh, g => '시속 ' + num(g.kmh) + 'km'], ['높이', '☁️', g => g.high, g => num(g.high) + 'm'], ['길이', '📏', g => g.len, g => g.len + 'm'], ['날개', '🪽', g => g.span, g => g.span + 'm'], ['최신', '📅', g => yearOf(g), g => yearOf(g) + '년']];
   const ROUNDS = 7; let mine = null, foe = null, round = 0, win = 0, lose = 0, deck = [];
-  screen('jetcard', '전투기 카드 대결', '<div id="jetcard-page" class="page"></div>', () => { const b = clear(page('jetcard')), x = add('div', '', 'box', b); add('h3', '🃏 내 카드로 이겨라!', '', x); add('p', '내 전투기에서 자신 있는 것 하나를 골라. 상대 카드보다 크면 이겨! 모두 ' + ROUNDS + '판이야.', '', x); const best = load('jet-win', 0); if (best) add('p', '지금까지 ' + best + '번 이겼어', 'note', x); add('button', '시작!', 'big', b).onclick = () => { deck = mix(JETS.filter(g => g.high)); round = win = lose = 0; deal(); }; });
+  screen('jetcard', '전투기 카드 대결', '<div id="jetcard-page" class="page"></div>', () => { const b = clear(page('jetcard')), x = add('div', '', 'box', b); if (App.cover) App.cover(b, 'jetcard'); add('h3', '🃏 내 카드로 이겨라!', '', x); add('p', '내 전투기에서 자신 있는 것 하나를 골라. 상대 카드보다 크면 이겨! 모두 ' + ROUNDS + '판이야.', '', x); const best = load('jet-win', 0); if (best) add('p', '지금까지 ' + best + '번 이겼어', 'note', x); add('button', '시작!', 'big', b).onclick = () => { deck = mix(JETS.filter(g => g.high)); round = win = lose = 0; deal(); }; });
   tile('🎴', '전투기 카드 대결', () => go('jetcard'), 'play', 4, '속도, 높이로 승부');
   const face = (g, hide) => { const d = document.createElement('div'); d.className = 'jet-card' + (hide ? ' hide' : ''); if (hide) { d.innerHTML = '<b>?</b>'; return d; } d.innerHTML = art(g); add('b', g.name, '', d); add('small', (g.country.length > 9 ? '여러 나라' : g.country) + (g.rok ? ' 🇰🇷' : ''), '', d); return d; };
+  let sky3 = null, S3 = null; on('show', n => { if (n !== 'jetcard' && sky3) sky3.close(); });
   function deal() {
+    if (!sky3 && typeof World3D !== 'undefined' && World3D.panel) sky3 = World3D.panel('clash', 'clash3');
     mine = deck.pop(); foe = deck.pop(); round++; const b = clear(page('jetcard')); add('p', round + ' / ' + ROUNDS + '판 · 이김 ' + win + ' · 짐 ' + lose, 'jet-score', b); const top = add('div', '', 'jet-foe', b); add('small', '상대', '', top); top.append(face(foe, true)); const me = add('div', '', 'box jet-me', b); me.append(face(mine)); const g = add('div', '', 'jet-stats', me);
     STATS.forEach(([n, icon, val, say], i) => { const x = add('button', '', '', g); add('i', icon, '', x); add('span', n, '', x); add('b', say(mine), '', x); x.onclick = () => fight(i, top, g); });
+    b.classList.remove('clashing'); if (sky3 && sky3.use()) { sky3.close(); S3 = { me: mine, foe, res: null }; b.children[0].after(sky3.el); sky3.show(S3, () => b.classList.add('clashing')); }
   }
   function fight(i, top, g) {
-    const [n, , val, say] = STATS[i], a = val(mine), z = val(foe), r = a === z ? 0 : a > z ? 1 : -1; [...g.children].forEach((b, k) => { b.disabled = true; if (k === i) b.classList.add(r > 0 ? 'good' : r < 0 ? 'bad' : 'same'); else b.hidden = true; });
+    const [n, , val, say] = STATS[i], a = val(mine), z = val(foe), r = a === z ? 0 : a > z ? 1 : -1; [...g.children].forEach((b, k) => { b.disabled = true; if (k === i) b.classList.add(r > 0 ? 'good' : r < 0 ? 'bad' : 'same'); else b.hidden = true; }); if (S3) S3.res = r;
     top.innerHTML = ''; add('small', '상대', '', top); const c = face(foe); add('strong', n + ' ' + say(foe), '', c); top.append(c); if (r > 0) win++; else if (r < 0) lose++; emit(r > 0 ? 'ding' : r < 0 ? 'wrong' : 'same');
     const b = page('jetcard'); add('p', r > 0 ? '이겼다! 🎉' : r < 0 ? '아쉬워! 상대가 더 셌어' : '똑같네! 비겼어', 'jet-say big-say', b); add('p', '💡 ' + foe.name + ': ' + foe.fact, 'jet-tip', b);
-    const next = add('button', round < ROUNDS ? '다음 카드' : '결과 보기', 'big', b); next.onclick = round < ROUNDS ? deal : finish; next.scrollIntoView({ block: 'end', behavior: 'smooth' });
+    const next = add('button', round < ROUNDS ? '다음 카드' : '결과 보기', 'big', b); next.onclick = round < ROUNDS ? deal : finish; if (sky3 && sky3.on) { sky3.el.after(next); b.scrollTop = 0; } else next.scrollIntoView({ block: 'end', behavior: 'smooth' });
   }
   function finish() {
-    const b = clear(page('jetcard')), x = add('div', '', 'box', b), ok = win > lose; add('h3', ok ? '🏆 ' + win + ' 대 ' + lose + ' 승리!' : win === lose ? '비겼어! ' + win + ' 대 ' + lose : win + ' 대 ' + lose + ', 다음엔 이기자!', '', x); add('p', ok ? '좋은 카드를 잘 골랐어!' : '옛날 비행기는 속도 말고 날개를 골라봐. 작은 비행기는 최신인지 보고!', '', x);
+    const b = clear(page('jetcard')), x = add('div', '', 'box', b), ok = win > lose; b.classList.remove('clashing'); if (App.cover) App.cover(b, 'jetcard'); add('h3', ok ? '🏆 ' + win + ' 대 ' + lose + ' 승리!' : win === lose ? '비겼어! ' + win + ' 대 ' + lose : win + ' 대 ' + lose + ', 다음엔 이기자!', '', x); add('p', ok ? '좋은 카드를 잘 골랐어!' : '옛날 비행기는 속도 말고 날개를 골라봐. 작은 비행기는 최신인지 보고!', '', x);
     emit('played', 'jetcard'); if (ok) { save('jet-win', load('jet-win', 0) + 1); emit('win'); } earn(win, '카드 대결'); add('button', '한 번 더', 'big', b).onclick = () => { deck = mix(JETS.filter(g => g.high)); round = win = lose = 0; deal(); };
   }
 
   // ── 서울→부산 경주: 1등 맞히기 ──
-  let run = 0; screen('jetrace', '전투기 경주', '<div id="jetrace-page" class="page"></div>', () => line()); tile('🏁', '전투기 경주', () => go('jetrace'), 'play', 2, '누가 1등일까?'); on('show', n => { if (n !== 'jetrace') cancelAnimationFrame(run); });
+  let run = 0; let race3 = null; on('show', n => { if (n !== 'jetrace' && race3) race3.close(); }); screen('jetrace', '전투기 경주', '<div id="jetrace-page" class="page"></div>', () => line()); tile('🏁', '전투기 경주', () => go('jetrace'), 'play', 2, '누가 1등일까?'); on('show', n => { if (n !== 'jetrace') cancelAnimationFrame(run); });
   function line() {
+    if (!race3 && typeof World3D !== 'undefined' && World3D.panel) race3 = World3D.panel('race', 'race3');
     cancelAnimationFrame(run); let four; do four = mix(JETS).slice(0, 4).sort((a, b) => b.kmh - a.kmh); while (four[0].kmh < four[1].kmh * 1.06 || four[0].kmh < 1000); const first = four[0]; four = mix(four);
-    const b = clear(page('jetrace')), head = add('p', '서울에서 부산까지! 1등을 골라봐', 'jet-score', b), lanes = [];
+    const b = clear(page('jetrace')), head = add('p', '서울에서 부산까지! 1등을 골라봐', 'jet-score', b), lanes = [], R3 = { four, first, mode: 'wait', k: 0, me: null }; if (race3 && race3.use()) { race3.close(); race3.el.hidden = false; b.append(race3.el); b.classList.add('racing'); race3.show(R3); }
     [...four, { ktx: 1, name: 'KTX', kmh: 300 }].forEach(g => { const l = add(g.ktx ? 'div' : 'button', '', 'lane', b); add('b', g.name, '', l); const t = add('div', '', 'track', l), p = add('div', '', 'racer', t); p.innerHTML = g.ktx ? '<span>🚄</span>' : art(g); const s = add('small', g.ktx ? '시속 300km' : '?', '', l); lanes.push({ g, l, p, s }); if (!g.ktx) l.onclick = () => start(g); });
     add('p', '진짜 빠르기 그대로 달려. 가장 빠른 속도로 쭉 간다고 쳤을 때야.', 'jet-tip', b);
     function start(me) {
-      lanes.forEach(x => { if (!x.g.ktx) x.l.disabled = true; x.l.classList.toggle('mine', x.g === me); }); head.textContent = '출발!! 🚀'; Sfx.play('fire'); const t0 = performance.now(), LONG = 4200; let shown = false;
+      lanes.forEach(x => { if (!x.g.ktx) x.l.disabled = true; x.l.classList.toggle('mine', x.g === me); }); head.textContent = '출발!! 🚀'; R3.me = me; R3.mode = 'go'; b.scrollTop = 0; Sfx.play('fire'); const t0 = performance.now(), LONG = race3 && race3.on ? 7000 : 4200; let shown = false;
       (function step(now) {
-        const k = Math.max(0, now - t0) / LONG; lanes.forEach(x => { const d = Math.min(1, k * x.g.kmh / first.kmh); x.p.style.left = 'calc((100% - 74px) * ' + d + ')'; });
+        const k = Math.max(0, now - t0) / LONG; R3.k = Math.min(1, k); lanes.forEach(x => { const d = Math.min(1, k * x.g.kmh / first.kmh); x.p.style.left = 'calc((100% - 74px) * ' + d + ')'; });
         if (k >= 1 && !shown) { shown = true; done(me); } if (k < 1.0) run = requestAnimationFrame(step);
       })(t0);
     }
     function done(me) {
-      const ok = me === first; head.textContent = ok ? '🏆 딩동댕! 1등은 ' + first.name : '1등은 ' + first.name + '! 아쉬워'; lanes.forEach(x => { x.s.textContent = '시속 ' + num(x.g.kmh) + 'km · ' + minutes(x.g.kmh); if (x.g === first) x.l.classList.add('first'); }); emit(ok ? 'ding' : 'wrong'); emit('played', 'jetrace'); if (ok) { save('race-win', load('race-win', 0) + 1); earn(2, '전투기 경주'); }
-      const n = add('button', '다음 경주', 'big', b); n.onclick = line; n.scrollIntoView({ block: 'end', behavior: 'smooth' });
+      const ok = me === first; R3.mode = 'end'; head.textContent = ok ? '🏆 딩동댕! 1등은 ' + first.name : '1등은 ' + first.name + '! 아쉬워'; lanes.forEach(x => { x.s.textContent = '시속 ' + num(x.g.kmh) + 'km · ' + minutes(x.g.kmh); if (x.g === first) x.l.classList.add('first'); }); emit(ok ? 'ding' : 'wrong'); emit('played', 'jetrace'); if (ok) { save('race-win', load('race-win', 0) + 1); earn(2, '전투기 경주'); }
+      const n = add('button', '다음 경주', 'big', b); n.onclick = line; if (race3 && race3.on) { race3.el.after(n); b.scrollTop = 0; } else n.scrollIntoView({ block: 'end', behavior: 'smooth' });
     }
   }
   App.retab();

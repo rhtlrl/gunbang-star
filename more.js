@@ -10,7 +10,7 @@
   const MODES = { mul: ['✖️ 구구단', '곱셈'], div: ['➗ 나눗셈', '나눗셈'], add: ['➕ 덧셈과 뺄셈', '덧셈과 뺄셈'] };
   if (FEATURES.calc) { screen('calc', '계산 로켓', '<div id="calc-page" class="page"></div>', chooseCalc); tile('🧮', '계산 로켓', () => go('calc'), 'play', 5, '구구단으로 달까지!'); }
   function chooseCalc() {
-    sum = null; const b = clear(page('calc')), box = add('div', '', 'box', b); add('h3', '🚀 맞히면 로켓이 올라가!', '', box); add('p', GOAL + '문제를 맞히면 달에 도착해. 틀린 문제는 외울 때까지 다시 나와.', '', box);
+    sum = null; const b = clear(page('calc')), box = add('div', '', 'box', b); if (App.cover) App.cover(b, 'calc'); add('h3', '🚀 맞히면 로켓이 올라가!', '', box); add('p', GOAL + '문제를 맞히면 달에 도착해. 틀린 문제는 외울 때까지 다시 나와.', '', box);
     Object.entries(MODES).forEach(([k, [name]]) => { const best = load('calc-best-' + k, 0); add('button', name + (best ? ' (가장 빨리 ' + best + '초)' : ''), 'big', b).onclick = () => { mode = k; startCalc(); }; });
     const t = add('div', '', 'box', b); add('h3', '구구단 고르기', '', t); const g = add('div', '', 'picks', t); [0, 2, 3, 4, 5, 6, 7, 8, 9].forEach(n => { add('button', n ? n + '단' : '모두', n === table ? 'on' : '', g).onclick = e => { table = n; save('calc-table', n); [...g.children].forEach(x => x.classList.toggle('on', x === e.currentTarget)); }; });
     const hard = Object.entries(weak).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 6); if (hard.length) { add('p', '자주 헷갈리는 문제', 'note', t); const w = add('div', '', 'weak', t); hard.forEach(([k]) => add('span', k + ' = ' + answer(k), '', w)); }
@@ -25,14 +25,15 @@
       else { const a = rnd(12, done > 7 ? 899 : 89), b = rnd(11, done > 7 ? 99 : 60); q = Math.random() < .5 ? a + ' + ' + b : Math.max(a, b) + ' - ' + Math.min(a, b); }
     } while (q === last); return q;
   }
+  const ship3 = typeof World3D !== 'undefined' && World3D.panel ? World3D.panel('calc', 'calc3') : null, C3 = { done: 0, goal: GOAL, mode: 'fly', news: '' }; on('show', n => { if (n !== 'calc' && ship3) ship3.close(); });
   function startCalc() {
     done = 0; miss = []; began = performance.now(); last = ''; const b = clear(page('calc'));
     b.innerHTML = `<div id="calc-sky"><svg viewBox="0 0 340 170" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="cs" x1="0" x2="1"><stop offset="0" stop-color="#7cc4f2"/><stop offset=".45" stop-color="#3f56a8"/><stop offset="1" stop-color="#111a44"/></linearGradient></defs><rect width="340" height="170" fill="url(#cs)"/>${Array.from({ length: 24 }, (_, i) => `<circle class="${i % 3 ? '' : 'twinkle'}" cx="${130 + i * 47 % 210}" cy="${i * 61 % 160 + 5}" r="${i % 4 ? 1 : 1.8}" fill="#fff"/>`).join('')}<path d="M0 170Q24 120 0 78Z" fill="#6cc070"/><circle cx="304" cy="52" r="28" fill="#fff3c0"/><circle cx="295" cy="46" r="5" fill="#e6d596"/><circle cx="313" cy="60" r="7" fill="#e6d596"/><circle cx="309" cy="40" r="3" fill="#e6d596"/><path d="M26 128Q160 150 290 66" fill="none" stroke="#ffffff66" stroke-width="2" stroke-dasharray="2 8" stroke-linecap="round"/>
       <g id="calc-ship"><g class="bob"><path d="M-20 -8l-22 8 22 8Z" fill="#ffb13c" class="flame"/><path d="M-22 -15h28q26 5 34 15q-8 10-34 15h-28Z" fill="#fff" stroke="#2b3a67" stroke-width="2.5" stroke-linejoin="round"/><path d="M-20 -15l-11 -10 22 10ZM-20 15l-11 10 22 -10Z" fill="#ff6b6b" stroke="#2b3a67" stroke-width="2.5" stroke-linejoin="round"/><g transform="translate(6 0) scale(.6)" id="calc-buddy"></g></g></g></svg></div>
       <div class="box" id="calc-q" aria-live="polite"></div><div id="calc-pad"></div>`;
-    App.drawBuddy($('calc-buddy'), App.wearing, false); [1, 2, 3, 4, 5, 6, 7, 8, 9, '지우기', 0, '모르겠어'].forEach(k => { add('button', k, typeof k === 'number' ? '' : 'word', $('calc-pad')).onclick = () => press(k); }); fly(); next();
+    App.drawBuddy($('calc-buddy'), App.wearing, false); [1, 2, 3, 4, 5, 6, 7, 8, 9, '지우기', 0, '모르겠어'].forEach(k => { add('button', k, typeof k === 'number' ? '' : 'word', $('calc-pad')).onclick = () => press(k); }); if (ship3 && ship3.use()) { ship3.close(); C3.mode = 'fly'; C3.done = 0; ship3.el.classList.remove('land'); $('calc-sky').append(ship3.el); ship3.show(C3, () => { const s = $('calc-sky'); if (s) s.classList.add('in3d'); }); } fly(); next();
   }
-  const fly = () => { const k = done / GOAL, x = 26 + (274 - 26) * k, y = 128 + 40 * k * (1 - k) - 58 * k * k; $('calc-ship').style.transform = `translate(${x}px, ${y}px) rotate(${-4 - k * 22}deg) scale(.72)`; };
+  const fly = () => { C3.done = done; const k = done / GOAL, x = 26 + (274 - 26) * k, y = 128 + 40 * k * (1 - k) - 58 * k * k; $('calc-ship').style.transform = `translate(${x}px, ${y}px) rotate(${-4 - k * 22}deg) scale(.72)`; };
   function next() { sum = newSum(); last = sum; typed = ''; wait = false; drawQ(); }
   function drawQ(extra = '', kind = '') { const b = $('calc-q'); if (!b) return; b.className = 'box ' + kind; b.innerHTML = ''; add('p', '🌙 달까지 ' + (GOAL - done) + '문제', 'note', b); add('b', sum + ' = ' + (typed || '?'), '', b); add('p', extra || ' ', 'why', b); }
   function press(k) {
@@ -40,14 +41,14 @@
   }
   function check(ok, right) {
     wait = true; const now = sum;
-    if (ok) { done++; emit('ding'); emit('calcright'); if (weak[now]) { weak[now]--; if (!weak[now]) delete weak[now]; } typed = right; drawQ(pick(['딩동댕!', '좋았어!', '슝~ 올라간다!', '완벽해!']), 'ok'); fly(); }
+    C3.news = ok ? 'ok' : 'no'; if (ok) { done++; emit('ding'); emit('calcright'); if (weak[now]) { weak[now]--; if (!weak[now]) delete weak[now]; } typed = right; drawQ(pick(['딩동댕!', '좋았어!', '슝~ 올라간다!', '완벽해!']), 'ok'); fly(); }
     else { emit('wrong'); weak[now] = Math.min(4, (weak[now] || 0) + 2); if (!miss.includes(now)) miss.push(now); typed = right; const [a, o, b] = now.split(' '); drawQ(o === '×' && b > 1 ? `${a}을(를) ${b}번 더하면 ${right}!`.replace('을(를)', '136780'.includes(a) ? '을' : '를') : o === '÷' ? `${b} × ${right} = ${a} 이니까!` : '정답은 ' + right + '이야', 'no'); }
     const keys = Object.keys(weak); if (keys.length > 40) delete weak[keys[0]]; save('calc-weak', weak);
     setTimeout(() => { if (sum !== now || !$('calc-q')) return; done >= GOAL ? land() : next(); }, ok ? 650 : 2300);
   }
   function land() {
     const sec = Math.round((performance.now() - began) / 1000), key = 'calc-best-' + mode, best = load(key, 0), fresh = !best || sec < best; sum = null; if (fresh) save(key, sec); save('calc-moon', load('calc-moon', 0) + 1); emit('played', 'calc');
-    const b = clear(page('calc')), box = add('div', '', 'box', b); add('h3', '🌙 달에 도착했어!', '', box); add('p', MODES[mode][1] + ' ' + GOAL + '문제를 ' + sec + '초에 맞혔어' + (fresh ? ' · 🎉 새 기록!' : ' · 최고 ' + best + '초'), '', box);
+    const b = clear(page('calc')), box = add('div', '', 'box', b); if (ship3 && ship3.on) { C3.mode = 'land'; ship3.el.classList.add('land'); b.prepend(ship3.el); World3D.fit(); } add('h3', '🌙 달에 도착했어!', '', box); add('p', MODES[mode][1] + ' ' + GOAL + '문제를 ' + sec + '초에 맞혔어' + (fresh ? ' · 🎉 새 기록!' : ' · 최고 ' + best + '초'), '', box);
     if (miss.length) { const m = add('div', '', 'box', b); add('h3', '한 번 더 외워볼까?', '', m); const w = add('div', '', 'weak', m); miss.forEach(q => add('span', q + ' = ' + answer(q), '', w)); } else add('p', '하나도 안 틀렸어! 최고야!', '', box);
     earn(miss.length ? 5 : 8, '계산 로켓'); emit('win'); add('button', '한 번 더', 'big', b).onclick = startCalc; add('button', '다른 계산 고르기', 'big soft', b).onclick = chooseCalc;
   }

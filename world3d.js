@@ -1,6 +1,6 @@
 // 3D 무대 빌려 쓰기 + 전투기 모형 공장 (three.min.js와 sports3d.js를 써요)
 const World3D = (() => {
-  let stage = null, loading = null, raf = 0, last = 0, host = null, tick = null, live = false;
+  let slow = 0, stage = null, loading = null, raf = 0, last = 0, host = null, tick = null, live = false;
   const want = () => App.load('world-3d', true);
   function load() {
     if (stage) return Promise.resolve(stage); if (!want()) return Promise.reject(new Error('평면'));
@@ -9,12 +9,18 @@ const World3D = (() => {
   }
   const fit = () => { if (!host || !stage) return; const b = host.getBoundingClientRect(); if (b.width > 1 && b.height > 1) stage.size(b.width, b.height); };
   // 한 번에 한 화면만 써요. step이 있으면 그리기 전에 불러요
-  function open(where, kind, g, step) { close(); host = where; where.append(stage.canvas); const b = where.getBoundingClientRect(); g.my ||= ['#fff', '#fff']; g.foe ||= ['#fff', '#fff']; stage.start(kind, g, b.width || 300, b.height || 300); tick = step; live = true; last = performance.now(); raf = requestAnimationFrame(loop); return stage; }
-  function frame(dt) { if (tick) tick(dt); if (live) stage.draw(dt); }
-  function loop(t) { if (!live) return; const dt = Math.min(.04, (t - last) / 1000 || 0); last = t; try { frame(dt); } catch (e) { console.error(e); close(); return; } if (live) raf = requestAnimationFrame(loop); }
+  function open(where, kind, g, step, rest = 0) { close(); slow = rest; host = where; where.append(stage.canvas); const b = where.getBoundingClientRect(); g.my ||= ['#fff', '#fff']; g.foe ||= ['#fff', '#fff']; stage.start(kind, g, b.width || 300, b.height || 300); tick = step; live = true; last = performance.now(); raf = requestAnimationFrame(loop); return stage; }
+  function frame(dt) { if (tick && tick(dt) === false) return; if (live) stage.draw(dt); }
+  function loop(t) { if (!live) return; if (!host.isConnected) return close(); if (slow && t - last < slow) { raf = requestAnimationFrame(loop); return; } const dt = Math.min(slow ? .07 : .04, (t - last) / 1000 || 0); last = t; try { frame(dt); } catch (e) { console.error(e); close(); return; } if (live) raf = requestAnimationFrame(loop); }
   function close() { live = false; cancelAnimationFrame(raf); if (stage) { stage.stop(); stage.canvas.remove(); } host = tick = null; }
   addEventListener('resize', () => setTimeout(fit, 60));
-  return { load, open, close, fit, want, frame, get live() { return live; }, get stage() { return stage; }, get host() { return host; } };
+  // 평면 캔버스 위에 3D를 깔고, 바꾸기 버튼을 붙임. key는 저장 이름, view는 VIEWS3D 이름, again은 바꾼 뒤 다시 여는 일
+  function wrap(cv, key, view, again, into) { const box = into || document.createElement('div'), host = document.createElement('div'), flip = document.createElement('button'), ok = () => typeof VIEWS3D !== 'undefined' && !!VIEWS3D[view] && typeof makeSky === 'function'; if (!into) { box.className = 'w3-box'; cv.before(box); box.append(cv); } host.className = 'w3-host'; cv.before(host); cv.classList.add('w3-top'); flip.className = 'run-flip'; flip.type = 'button'; cv.after(flip); const use = () => ok() && App.load(key, true) && want(), tell = () => { flip.hidden = !ok(); flip.textContent = use() ? '⬜ 평면' : '🧊 3D'; }; flip.onclick = () => { const to = !use(); App.save(key, to); if (to) App.save('world-3d', true); tell(); again(); }; tell(); return { box, host, flip, use, tell }; }
+  // 글 사이에 넣는 작은 3D 창. 페이지를 다시 그려도 창은 그대로 옮겨 담아요
+  function panel(view, cls) { const el = document.createElement('div'); el.className = 'w3-panel ' + cls; const use = () => typeof VIEWS3D !== 'undefined' && !!VIEWS3D[view] && typeof makeCookie === 'function' && typeof makeIcons === 'function' && typeof makeSky === 'function' && want(), at = e => { const r = el.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; }; return { el, use, at, get on() { return host === el && live; }, show(g, ok, step, rest) { load().then(() => { if (!el.isConnected || host === el) return; open(el, view, g, step, rest); if (ok) ok(); }, () => {}); }, close() { if (host === el) close(); } }; }
+  // 가게 그림: 물건을 하나씩 찍어서 그림 파일로. 한 번 찍으면 계속 써요
+  const shot = {}; function shots(kind, ids) { return load().then(() => { const todo = ids.filter(i => !shot[kind + i]); if (!todo.length || live && host) { if (todo.length) close(); else return; } const g = { kind, ids: todo, show: todo[0], my: ['#fff', '#fff'], foe: ['#fff', '#fff'] }; stage.start('shop', g, 150, 150); todo.forEach(i => { g.show = i; stage.draw(.016); const c = document.createElement('canvas'); c.width = c.height = 220; c.getContext('2d').drawImage(stage.canvas, 0, 0, 220, 220); shot[kind + i] = c.toDataURL(); }); stage.stop(); }); }
+  return { load, open, close, fit, want, frame, wrap, panel, shots, shot: (kind, i) => shot[kind + i], get live() { return live; }, get stage() { return stage; }, get host() { return host; } };
 })();
 
 // ★ 전투기 모양: 이름마다 다른 점만 적어요. cut 날개 모양, fin 꼬리날개 수, air 공기구멍 자리, top/bot 위아래 색

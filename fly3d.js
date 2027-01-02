@@ -1,7 +1,7 @@
 // 전투기 조종사와 건빵 달리기가 같이 쓰는 3D 풍경 도구, 그리고 비행 화면 (규칙은 fly.js)
 // 풍경 도장: 같은 모양을 여러 번 찍어요. put(이름, x, y, z, 너비, 높이, 깊이, 돌리기, 색)
 function makeStamps(A, list) {
-  const T = A.T, O = new T.Object3D(), C = new T.Color(), all = {}; Object.entries(list).forEach(([k, [geo, max, o = {}]]) => { const m = new T.InstancedMesh(geo, o.mat || A.mat('#ffffff', { vertexColors: !!geo.attributes.color, roughness: .85, ...o }), max); A.mesh(geo, m.material).removeFromParent(); m.frustumCulled = false; m.castShadow = !!o.cast; m.receiveShadow = true; m.count = 0; m.setColorAt(0, C.set('#fff')); A.scene.add(m); geo.addEventListener('dispose', () => m.dispose()); all[k] = m; });
+  const T = A.T, O = new T.Object3D(), C = new T.Color(), all = {}; Object.entries(list).forEach(([k, [geo, max, { cast, ...o } = {}]]) => { const m = new T.InstancedMesh(geo, o.mat || A.mat('#ffffff', { vertexColors: !!geo.attributes.color, roughness: .85, ...o }), max); A.mesh(geo, m.material).removeFromParent(); m.frustumCulled = false; m.castShadow = !!cast; m.receiveShadow = true; m.count = 0; m.setColorAt(0, C.set('#fff')); A.scene.add(m); geo.addEventListener('dispose', () => m.dispose()); all[k] = m; });
   return { all, start() { Object.values(all).forEach(m => { m.count = 0; }); }, put(k, x, y, z, w = 1, h = w, d = w, ry = 0, c = '#ffffff', rx = 0, rz = 0) { const m = all[k]; if (m.count >= m.instanceMatrix.count) return; O.position.set(x, y, z); O.rotation.set(rx, ry, rz); O.scale.set(w, h, d); O.updateMatrix(); m.setMatrixAt(m.count, O.matrix); m.setColorAt(m.count++, C.set(c)); }, end() { Object.values(all).forEach(m => { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }); } };
 }
 // 하늘 덮개: 위, 아래 색이 부드럽게 바뀜

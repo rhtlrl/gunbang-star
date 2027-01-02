@@ -37,14 +37,30 @@ const ITEMS = {
   party: ['hat', '고깔모자', 15, [['M-11 -14L0 -37L11 -14Z', '#ff9ebb', '#8a2346'], ['M-7 -21l12 -5M-9 -17l17 -3', null, '#fff', 2], ['M-3.5 -37a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0-7 0Z', '#ffd35c']]],
   beret: ['hat', '군인 베레모', 25, [['M-15 -14Q-19 -27 0 -26Q20 -25 17 -13Q8 -18 -15 -14Z', '#3f5f3a', '#243821'], ['M-9 -21l2 -3l2 3l-2 3Z', '#ffd35c']]],
   crown: ['hat', '왕관', 50, [['M-13 -14V-27L-6 -20L0 -30L6 -20L13 -27V-14Z', '#ffd35c', '#a87a00'], ['M-2 -18a2 2 0 1 0 4 0a2 2 0 1 0-4 0Z', '#e0342f']]],
+  bunny: ['hat', '토끼 귀', 20, [['M-10 -14Q-18 -40 -8 -40Q-1 -39 -3 -14ZM10 -14Q18 -40 8 -40Q1 -39 3 -14Z', '#fff', '#b9c0d4'], ['M-8 -17Q-13 -35 -8 -35Q-4 -34 -5 -17ZM8 -17Q13 -35 8 -35Q4 -34 5 -17Z', '#ffb7cc']]],
+  headset: ['hat', '헤드폰', 30, [['M-16 -2Q-17 -21 0 -21Q17 -21 16 -2', null, '#39425e', 3], ['M-19 -5h6v11h-6ZM13 -5h6v11h-6Z', '#ff6b8f', '#8a2346']]],
+  chef: ['hat', '요리사 모자', 30, [['M-11 -14V-22Q-19 -25 -15 -32Q-10 -37 -5 -33Q0 -41 6 -33Q13 -37 16 -30Q17 -24 11 -22V-14Z', '#fff', '#b9c0d4'], ['M-11 -17h22', null, '#cfd8ea', 1.5]]],
+  pirate: ['hat', '해적 모자', 35, [['M-22 -14Q-16 -31 0 -32Q16 -31 22 -14Q10 -19 0 -18Q-10 -19 -22 -14Z', '#2b3145', '#0f1422'], ['M-3.5 -25a3.5 3.5 0 1 1 7 0v3h-7Z', '#fff']]],
+  gat: ['hat', '갓', 45, [['M-9 -16L-7 -33Q0 -36 7 -33L9 -16Z', '#262b3c', '#0f1422'], ['M-23 -15a23 4 0 1 0 46 0a23 4 0 1 0-46 0Z', '#1b2030ee', '#0f1422', 1], ['M-9 -18h18', null, '#8a5cff', 1.6]]],
+  dinoHat: ['hat', '공룡 모자', 55, [['M-16 -10Q-17 -28 0 -28Q17 -28 16 -10Z', '#5fbf62', '#2f7a3a'], ['M-4 -28l4 -8 4 8Z', '#ffb13c', '#a8641a', 1], ['M-10 -21a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0-7 0ZM3 -21a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0-7 0Z', '#fff'], ['M-7 -21a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0ZM5 -21a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0Z', '#1b2238'], ['M-12 -10l2.500 4 2.500-4 2.500 4 2.500-4 2.500 4 2.500-4 2.500 4 2.500-4Z', '#fff']]],
+  helmet: ['hat', '우주 헬멧', 60, [['M-23 0a23 23 0 1 0 46 0a23 23 0 1 0-46 0Z', '#bfe3ff44', '#c9d2e6', 2.5], ['M-14 -12q5 -6 11 -7', null, '#ffffffcc', 2.5]]],
   round: ['eyes', '동그란 안경', 10, [['M-9.5 -2a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0-9 0ZM.5 -2a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0-9 0Z', '#ffffff55', '#2b3a67', 1.6]]],
   sun: ['eyes', '선글라스', 20, [['M-11 -6h22v3q-1 6-6 6q-4 0-5 -5q-1 5-5 5q-5 0-6 -6Z', '#1b2238', '#000', 1], ['M-8 -4l3 0M3 -4l3 0', null, '#ffffff99', 1.3]]],
   star: ['eyes', '별 안경', 30, [['M-5 -8l1.8 3.600l4 .600l-2.9 2.800l.7 4l-3.6-1.900l-3.6 1.900l.7-4l-2.9-2.800l4-.600ZM5 -8l1.8 3.600l4 .600l-2.9 2.800l.7 4l-3.6-1.900l-3.6 1.900l.7-4l-2.9-2.800l4-.600Z', '#ffd35ccc', '#a87a00', 1]]],
+  heart: ['eyes', '하트 안경', 20, [['M-5.5 3.500Q-12 -2 -9 -5.500Q-6.500 -7 -5.500 -4.500Q-4.500 -7 -2 -5.500Q1 -2 -5.500 3.500ZM5.500 3.500Q-1 -2 2 -5.500Q4.500 -7 5.500 -4.500Q6.500 -7 9 -5.500Q12 -2 5.500 3.500Z', '#ff5f8fdd', '#8a2346', 1]]],
+  hero: ['eyes', '히어로 가면', 25, [['M-13 -5Q-6 -9 0 -4Q6 -9 13 -5L11 2Q5 4 0 -1Q-5 4 -11 2Z', '#2a5cd6', '#16357f', 1], ['M-7.500 -2a2.300 2.300 0 1 0 4.600 0a2.300 2.300 0 1 0-4.600 0ZM2.900 -2a2.300 2.300 0 1 0 4.600 0a2.300 2.300 0 1 0-4.600 0Z', '#fff']]],
+  ski: ['eyes', '스키 고글', 30, [['M-12 -7h24a3 3 0 0 1 3 3v3a3 3 0 0 1-3 3h-24a3 3 0 0 1-3-3v-3a3 3 0 0 1 3-3Z', '#fff', '#8a96b8', 1], ['M-10 -5h20v5h-20Z', '#ff8a3c'], ['M-8 -1l5 -3', null, '#ffe1b0', 1.4]]],
+  bag: ['cape', '책가방', 15, [['M-20 -9h6v20h-6a3 3 0 0 1-3-3v-14a3 3 0 0 1 3-3ZM20 -9h-6v20h6a3 3 0 0 0 3-3v-14a3 3 0 0 0-3-3Z', '#e0523c', '#8a2a1a']]],
   red: ['cape', '빨간 망토', 20, [['M-13 -12L-25 20Q0 28 25 20L13 -12Z', '#e0342f', '#8a1a17']]],
   blue: ['cape', '파란 망토', 20, [['M-13 -12L-25 20Q0 28 25 20L13 -12Z', '#2f7fe0', '#1b4c8c']]],
   wings: ['cape', '천사 날개', 40, [['M-13 -4Q-34 -24 -36 2Q-33 12 -13 8ZM13 -4Q34 -24 36 2Q33 12 13 8Z', '#fff', '#b9c0d4']]],
+  butterfly: ['cape', '나비 날개', 40, [['M-13 -2Q-22 -26 -36 -16Q-38 -2 -13 2Q-34 6 -28 17Q-18 20 -13 6ZM13 -2Q22 -26 36 -16Q38 -2 13 2Q34 6 28 17Q18 20 13 6Z', '#ff8a3c', '#a8481a'], ['M-29 -11a4 4 0 1 0 8 0a4 4 0 1 0-8 0ZM21 -11a4 4 0 1 0 8 0a4 4 0 1 0-8 0Z', '#ffd35c']]],
+  rainbow: ['cape', '무지개 망토', 45, [['M-13 -12L-25 20Q0 28 25 20L13 -12Z', '#ff5f5f', '#8a2346'], ['M-16 -4L-25 20Q0 28 25 20L16 -4Z', '#ffe45a'], ['M-19 5L-25 20Q0 28 25 20L19 5Z', '#5fd07a'], ['M-22 13L-25 20Q0 28 25 20L22 13Z', '#5fa8ff']]],
+  jetpack: ['cape', '제트팩', 60, [['M-22 -10a4 4 0 0 1 8 0v18h-8ZM14 -10a4 4 0 0 1 8 0v18h-8Z', '#c9d2e6', '#5b678c'], ['M-21 9h6l-3 13ZM15 9h6l-3 13Z', '#ffae3a', '#e0523c', 1]]],
+  shipPink: ['ship', '분홍 우주선', 10, '#ff8ab4'],
   shipBlue: ['ship', '파란 우주선', 10, '#2f7fe0'],
   shipGreen: ['ship', '초록 우주선', 10, '#4fc47a'],
+  shipBlack: ['ship', '까만 우주선', 25, '#39425e'],
   shipGold: ['ship', '황금 우주선', 40, '#ffd35c']
 };
 const SLOTS = { hat: '모자', eyes: '안경', cape: '등에 다는 것', ship: '우주선 색깔' };
@@ -123,11 +139,13 @@ const SLOTS = { hat: '모자', eyes: '안경', cape: '등에 다는 것', ship: 
     const open = () => go('dress');
     wallet.onclick = open;
   }
+  const shotOf = b => { const u = typeof World3D !== 'undefined' && World3D.shot && World3D.want() && World3D.shot('dress', b.dataset.id), s = b.querySelector('svg'); if (!u || !s) return; const i = new Image(); i.className = 'shot'; i.alt = ''; i.src = u; s.replaceWith(i); };
+  let dress3 = null; const D3 = { look: {}, ry: 0, spin: 0, held: false };
   function drawDress() {
-    const body = page('dress'), top = body.scrollTop; clear(body);
+    const body = page('dress'), top = body.scrollTop; clear(body); if (!dress3 && typeof World3D !== 'undefined' && World3D.panel) { dress3 = World3D.panel('dress', 'dress3'); const el = dress3.el; let x = 0, n = null; el.onpointerdown = e => { D3.held = true; x = e.clientX; n = e.pointerId; D3.spin = 0; }; addEventListener('pointermove', e => { if (D3.held && e.pointerId === n) { D3.ry += (e.clientX - x) * .013; D3.spin = (e.clientX - x) * .5; x = e.clientX; } }); const up = e => { if (e.pointerId === n) D3.held = false; }; addEventListener('pointerup', up); addEventListener('pointercancel', up); on('show', s => { if (s !== 'dress') dress3.close(); }); }
     const box = add('div', '', 'box', body);
     box.innerHTML = '<svg id="dress-view" viewBox="-40 -42 80 76"><g></g></svg>';
-    drawBuddy(box.querySelector('g'), wearing, true);
+    drawBuddy(box.querySelector('g'), wearing, true); D3.look = { ...wearing }; if (dress3 && dress3.use()) { box.prepend(dress3.el); if (dress3.on) box.classList.add('in3d'); else { D3.ry = 0; (World3D.shots && VIEWS3D.shop ? World3D.shots('dress', Object.keys(ITEMS)) : Promise.resolve()).then(() => { body.querySelectorAll('.shop button[data-id]').forEach(shotOf); dress3.show(D3, () => box.classList.add('in3d')); }, () => {}); } }
     add('h3', '⭐ 별사탕 ' + stars.toLocaleString() + '개', '', box);
     add('p', '퀴즈, 게임, 새 학교 구경으로 모을 수 있어', 'note', box);
     Object.entries(SLOTS).forEach(([slot, title]) => {
@@ -137,7 +155,7 @@ const SLOTS = { hat: '모자', eyes: '안경', cape: '등에 다는 것', ship: 
         const has = owned.includes(id), worn = wearing[slot] === id, b = add('button', '', worn ? 'on' : '', shop);
         b.innerHTML = '<svg viewBox="-40 -42 80 76"><g></g></svg>';
         drawBuddy(b.querySelector('g'), { [slot]: id }, slot === 'ship');
-        b.append(name); add('small', worn ? '입고 있어' : has ? '입어 보기' : '⭐ ' + price, '', b);
+        b.dataset.id = id; shotOf(b); b.append(name); add('small', worn ? '입고 있어' : has ? '입어 보기' : '⭐ ' + price, '', b);
         b.onclick = () => {
           if (!has) {
             if (stars < price) { say2('별사탕이 ' + (price - stars) + '개 더 필요해'); return; }
@@ -303,13 +321,13 @@ const SLOTS = { hat: '모자', eyes: '안경', cape: '등에 다는 것', ship: 
   }
   function askDuel() {
     const body = clear(page('duel')), who = duel.n % 2, [question, answers, why] = duel.list[duel.n];
-    duelTop(body, who);
+    duelTop(body, who); emit('duelask', { n: duel.n, all: 10, who, score: [...duel.score], body });
     const box = add('div', '', 'box', body);
     add('p', (Math.floor(duel.n / 2) + 1) + '번째 문제 · ' + ['파랑', '빨강'][who] + ' 차례!', 'note', box); add('h3', question, '', box);
     const buttons = mix(answers).map(a => {
       const b = add('button', a, 'answer', body);
       b.onclick = () => {
-        const right = a === answers[0]; if (right) duel.score[who]++; emit(right ? 'ding' : 'wrong');
+        const right = a === answers[0]; if (right) duel.score[who]++; emit(right ? 'ding' : 'wrong'); emit('duelsay', { ok: right, score: [...duel.score] });
         buttons.forEach(o => { o.disabled = true; if (o.textContent === answers[0]) o.classList.add('good'); }); if (!right) b.classList.add('bad');
         const r = add('div', '', 'box', body);
         add('h3', right ? '딩동댕!' : '아쉬워! 정답은 ' + answers[0], '', r); add('p', why, '', r);
@@ -321,7 +339,7 @@ const SLOTS = { hat: '모자', eyes: '안경', cape: '등에 다는 것', ship: 
     });
   }
   function endDuel() {
-    const body = clear(page('duel')), [a, b] = duel.score; duelTop(body, a > b ? 0 : b > a ? 1 : -1);
+    const body = clear(page('duel')), [a, b] = duel.score; duelTop(body, a > b ? 0 : b > a ? 1 : -1); emit('duelsay', { end: a === b ? '비겼어!' : (a > b ? '파랑' : '빨강') + ' 승리!', who: a > b ? 0 : b > a ? 1 : -1, good: true, score: [a, b], body });
     const box = add('div', '', 'box', body);
     add('h3', a === b ? '비겼어! 둘 다 대단해' : (a > b ? '💙 파랑' : '❤️ 빨강') + ' 승리!', '', box); add('p', '둘이 같이 해서 별사탕 5개!', '', box); earn(5, '둘이 퀴즈'); emit('done', 'duel'); emit('win');
     add('button', '한 판 더', 'big', body).onclick = startDuel;
@@ -337,7 +355,7 @@ const SLOTS = { hat: '모자', eyes: '안경', cape: '등에 다는 것', ship: 
     return out;
   }
   if (FEATURES.daily) screen('daily', '오늘의 도전', '<div id="daily-page" class="page"></div>', () => {
-    const body = clear(page('daily')), done = days.includes(dayKey()), box = add('div', '', 'box', body);
+    const body = clear(page('daily')), done = days.includes(dayKey()), box = add('div', '', 'box', body); if (App.cover) App.cover(body, 'daily');
     let run = 0; while (days.includes(dayKey(run + (done ? 0 : 1)))) run++;
     add('h3', done ? '오늘의 도전을 끝냈어! 🎉' : '오늘의 문제 3개', '', box);
     add('p', run > 1 ? run + '일 동안 이어서 하고 있어!' : done ? '내일은 새로운 문제가 나와' : '다 풀면 별사탕 5개를 더 줄게', '', box);
@@ -358,7 +376,7 @@ const SLOTS = { hat: '모자', eyes: '안경', cape: '등에 다는 것', ship: 
     $('sound').before(b);
   }
   function drawFoePage() {
-    const body = clear(page('foe')), box = add('div', '', 'box', body), data = load('my-foe', null);
+    const body = clear(page('foe')), box = add('div', '', 'box', body), data = load('my-foe', null); if (App.cover && !data) App.cover(body, 'foe');
     add('h3', '종이에 적을 그려서 사진을 찍어봐!', '', box); add('p', '지우개 적이 내 그림으로 바뀌어. 가운데에 크게 그리면 잘 보여. 사진은 이 휴대폰에만 저장돼.', '', box);
     if (data) { const i = new Image(); i.src = data; i.alt = '내가 그린 적'; i.style.cssText = 'width:120px;height:120px;border-radius:50%;margin-top:12px'; box.append(i); }
     const input = document.createElement('input'); input.type = 'file'; input.accept = 'image/*'; input.hidden = true; body.append(input);

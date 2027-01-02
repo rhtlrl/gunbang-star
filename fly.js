@@ -7,7 +7,7 @@ const FLY_COURSES = [
 if (FEATURES.fly && FEATURES.jets && typeof World3D !== 'undefined' && typeof VIEWS3D !== 'undefined' && VIEWS3D.fly && VIEWS3D.jetshow) (() => {
   const { load, save, on, screen, tile, page, clear, earn, say } = App, rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), pick = l => l[Math.floor(Math.random() * l.length)];
   screen('fly', '✈️ 전투기 조종사', '<div class="w3-box"><div id="fly-3d"></div><div id="fly-hud" hidden><div id="fly-top"><span id="fly-hp"></span><b id="fly-point"></b><span id="fly-speed"></span></div><div id="fly-road"><i></i><u>✈️</u></div></div><div id="fly-big"></div><div id="fly-talk"></div><div id="fly-stick" hidden><i></i></div><div id="fly-menu" class="page"></div></div><div id="fly-btn" hidden></div>', () => menu());
-  tile('🛩️', '전투기 조종사', () => go('fly'), 'play', 6, '3D로 하늘을 날아!');
+  tile('🛩️', '전투기 조종사', () => go('fly'), 'play', 6, '직접 몰아 봐!');
   { const t = $('tiles'), me = t.lastChild, first = [...t.children].find(b => b.dataset.group === 'play'); if (first !== me) t.insertBefore(me, first.nextSibling); }
   let jet = JETS.find(j => j.name === load('fly-jet', 'KF-21 보라매')) || JETS[JETS.length - 1], G = null, course = FLY_COURSES[0], stick = null, keys = {}, hudT = 0;
   const box = $('fly-3d'), hud = $('fly-hud'), btn = $('fly-btn'), medal = ['', '🥉', '🥈', '🥇'];

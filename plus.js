@@ -122,7 +122,7 @@ const Sfx = (() => {
   }
   let line = 0;
   const talk = () => { const l = lines(); $('bubble').textContent = l[line++ % l.length]; };
-  const hop = () => { const g = $('buddy-move'); g.classList.remove('hop'); g.getBoundingClientRect(); g.classList.add('hop'); Sfx.play('jump'); talk(); };
+  const hop = () => { const g = $('buddy-move'); g.classList.remove('hop'); g.getBoundingClientRect(); g.classList.add('hop'); Sfx.play('jump'); talk(); emit('hop'); };
   $('home-buddy').addEventListener('click', hop); $('bubble').onclick = hop;
 
   // ── 도감 목록에 작은 사진 붙이기 ──
@@ -164,7 +164,7 @@ const Sfx = (() => {
   // ── 짝 맞추기 ──
   if (FEATURES.match) { screen('match', '짝 맞추기', '<div id="match-page" class="page"></div>', chooseMatch); tile('🃏', '짝 맞추기', () => go('match'), 'play', 3, '기억력 놀이'); }
   function chooseMatch() {
-    const body = clear(page('match')), box = add('div', '', 'box', body); add('h3', '같은 그림 두 장을 찾아봐!', '', box); add('p', '몇 번 만에 다 찾을 수 있을까?', '', box);
+    const body = clear(page('match')), box = add('div', '', 'box', body); if (App.cover) App.cover(body, 'match'); add('h3', '같은 그림 두 장을 찾아봐!', '', box); add('p', '몇 번 만에 다 찾을 수 있을까?', '', box);
     [['쉬움', 6, 3, 2], ['보통', 8, 4, 4], ['어려움', 12, 4, 6]].forEach(([name, n, cols, prize]) => { const best = load('match-' + n, 0); add('button', name + ' · 카드 ' + n * 2 + '장' + (best ? ' (최고 ' + best + '번)' : ''), 'big', body).onclick = () => playMatch(name, n, cols, prize); });
   }
   function playMatch(name, n, cols, prize) {
@@ -172,11 +172,11 @@ const Sfx = (() => {
     const faces = mix([...new Intl.Segmenter('ko', { granularity: 'grapheme' }).segment(chars)].map(s => s.segment)).slice(0, n), cards = mix([...faces, ...faces]), body = clear(page('match'));
     const info = add('p', '', '', body), grid = add('div', '', '', body); info.style.textAlign = 'center'; grid.id = 'match-grid'; grid.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
     let open = [], tries = 0, found = 0, busy = false; const tell = () => { info.textContent = theme + ' · ' + tries + '번 뒤집음 · 찾은 짝 ' + found + ' / ' + n; }; tell();
-    cards.forEach((f, i) => { const b = add('button', '', '', grid); b.setAttribute('aria-label', '카드 ' + (i + 1)); b.onclick = () => {
-      if (busy || b.classList.contains('up')) return; b.classList.add('up'); b.textContent = f; b.setAttribute('aria-label', f); Sfx.play('flip'); open.push(b); if (open.length < 2) return;
+    cards.forEach((f, i) => { const b = add('button', '', '', grid); b.setAttribute('aria-label', '카드 ' + (i + 1)); b.innerHTML = '<span><i>⭐</i><i></i></span>'; const back = b.querySelector('i:last-child'); b.dataset.f = f; b.onclick = () => {
+      if (busy || b.classList.contains('up')) return; b.classList.add('up'); back.textContent = f; b.setAttribute('aria-label', f); Sfx.play('flip'); open.push(b); if (open.length < 2) return;
       tries++; const [x, y] = open; open = [];
-      if (x.textContent === y.textContent) { found++; x.classList.add('done'); y.classList.add('done'); Sfx.play('ding'); tell(); if (found === n) setTimeout(end, 500); }
-      else { busy = true; tell(); setTimeout(() => { [x, y].forEach(c => { c.classList.remove('up'); c.textContent = ''; c.setAttribute('aria-label', '카드'); }); busy = false; }, 850); }
+      if (x.dataset.f === y.dataset.f) { found++; x.classList.add('done'); y.classList.add('done'); Sfx.play('ding'); tell(); if (found === n) setTimeout(end, 500); }
+      else { busy = true; tell(); setTimeout(() => { [x, y].forEach(c => { c.classList.remove('up'); setTimeout(() => { if (!c.classList.contains('up')) c.querySelector('i:last-child').textContent = ''; }, 260); c.setAttribute('aria-label', '카드'); }); busy = false; }, 850); }
     }; });
     function end() { if (!grid.isConnected) return; const best = load('match-' + n, 0), fresh = !best || tries < best; if (fresh) save('match-' + n, tries); save('match-wins', load('match-wins', 0) + 1); emit('played', 'match'); const b = clear(body), box = add('div', '', 'box', b); add('h3', '다 찾았어! ' + tries + '번 만이야', '', box); add('p', fresh ? '🎉 새 최고 기록!' : '최고 기록은 ' + best + '번이야', '', box); earn(prize, '짝 맞추기'); confetti(); add('button', '한 번 더', 'big', b).onclick = () => playMatch(name, n, cols, prize); add('button', '다른 단계 고르기', 'big soft', b).onclick = chooseMatch; }
   }
@@ -228,7 +228,7 @@ const Sfx = (() => {
     add('b', 'Lv.' + lv + ' ' + LV[Math.min(LV.length - 1, Math.floor((lv - 1) / 3))], '', card); add('i', '', '', add('div', '', 'bar', card)).style.width = (App.total - from) / (to - from) * 100 + '%';
     add('p', '다음 레벨까지 별사탕 ' + (to - App.total) + '개 · 지금까지 모은 별사탕 ' + App.total.toLocaleString() + '개', '', card);
     const sw = (name, now, set) => { const l = add('label', name, '', card), c = document.createElement('input'); c.type = 'checkbox'; c.checked = now; c.onchange = () => { set(c.checked); Sfx.play('ding'); }; l.append(c); };
-    sw('🔊 버튼 소리', Sfx.on, v => { Sfx.on = v; save('sfx', v); }); sw('🎵 게임 배경음악', Sfx.musicOn, v => { Sfx.musicOn = v; save('music', v); }); if (FEATURES.rest) sw('👀 30분마다 눈 쉬기 알림', load('rest', true), v => save('rest', v)); emit('mecard', card);
+    sw('🔊 버튼 소리', Sfx.on, v => { Sfx.on = v; save('sfx', v); }); sw('🎵 게임 배경음악', Sfx.musicOn, v => { Sfx.musicOn = v; save('music', v); }); if (FEATURES.rest) sw('👀 30분마다 눈 쉬기 알림', load('rest', true), v => save('rest', v)); sw('🧊 3D 화면', load('world-3d', true), v => { save('world-3d', v); emit('3d'); }); emit('mecard', card);
   }
 
   on('earn', checkMedals); on('show', name => { if (name === 'home') { drawScene(); talk(); showTab(tab); checkMedals(); } });
