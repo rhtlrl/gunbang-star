@@ -1,6 +1,6 @@
-// 휴대폰 두 대를 잇는 부분 (체스 둘이 두기). 무료 공개 중계 서버 세 곳에 같이 붙어서, 하나가 쉬어도 이어져요
+// 휴대폰 두 대를 잇는 부분 (체스 둘이 두기). 무료 공개 중계 서버 네 곳에 같이 붙어서, 하나가 쉬어도 이어져요
 // ★ 공개 서버라서 누구나 볼 수 있어요. 말의 움직임만 보내고 이름이나 학교는 절대 보내지 않기!
-const RELAYS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
+const RELAYS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt', 'wss://mqtt.eclipseprojects.io:443/mqtt'];
 // topic: 방 주소, me: 내 번호, hear(말): 상대가 보낸 것, line(몇 곳에 붙었나)
 function openRoom(topic, me, hear, line) {
   const enc = new TextEncoder(), dec = new TextDecoder(), live = new Map(); let shut = false; const timers = new Set();

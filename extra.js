@@ -24,6 +24,7 @@ const FEATURES = {
   mission: true,   // 오늘의 미션
   jets: true,      // 전투기 도감, 카드 대결, 경주
   chess: true,     // 체스
+  sport: true,     // 스포츠 메뉴 (6종목)
   rest: true       // 30분마다 눈 쉬기 알림
 };
 
