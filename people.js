@@ -18,7 +18,16 @@ if (FEATURES.people) (() => {
     } }
   }
   const face = (box, e, key, alt) => { box.dataset.key = key || ''; box.dataset.alt = alt || ''; box.textContent = e; paint(box); return box; };
-  function paint(box) { const g = pics[box.dataset.key]; if (!g || box.querySelector('img')) return; const i = new Image(), was = box.textContent; i.alt = box.dataset.alt; i.loading = 'lazy'; i.onerror = () => { box.textContent = was; }; i.src = g[0]; box.textContent = ''; box.append(i); }
+  // 사진은 보이는 것만, 한 번에 3장씩 받기 (한꺼번에 부르면 위키백과가 몇 장을 거절해요). 실패하면 조금 쉬었다가 다시
+  const line = [], eye = 'IntersectionObserver' in window ? new IntersectionObserver(l => l.forEach(e => { if (e.isIntersecting) { eye.unobserve(e.target); line.push([e.target, 0]); next(); } }), { rootMargin: '250px' }) : null; let busyPics = 0;
+  function paint(box) { if (!pics[box.dataset.key] || box.dataset.pic) return; box.dataset.pic = '1'; if (eye) eye.observe(box); else { line.push([box, 0]); next(); } }
+  function next() {
+    while (busyPics < 3 && line.length) {
+      const [box, n] = line.shift(), g = pics[box.dataset.key]; if (!box.isConnected || !g) continue;
+      const i = new Image(), done = () => { busyPics--; next(); }; busyPics++; i.alt = box.dataset.alt;
+      i.onload = () => { box.textContent = ''; box.append(i); done(); }; i.onerror = () => { if (n < 4) setTimeout(() => { line.push([box, n + 1]); next(); }, 1200 * 2 ** n + Math.random() * 600); done(); }; i.src = g[0];
+    }
+  }
   const paintAll = b => b.querySelectorAll('[data-key]').forEach(paint), fill = (b, keys) => ask(keys).then(() => paintAll(b), () => {});
   const source = key => { const g = pics[key]; return g ? 'https://' + key.slice(0, 2) + '.wikipedia.org/wiki/File:' + encodeURIComponent(g[1]) : ''; };
   function zoom(src, alt) { const old = $('zoom-photo'); if (old) old.remove(); const z = document.createElement('div'), i = new Image(); z.id = 'zoom-photo'; i.src = src; i.alt = alt; z.append(i); z.onclick = () => z.remove(); document.body.append(z); }
