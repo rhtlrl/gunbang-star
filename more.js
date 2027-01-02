@@ -79,7 +79,7 @@
   }
   if (FEATURES.mission) {
     on('tab', id => { box.hidden = id !== 'play'; if (id === 'play') drawMission(); }); on('show', n => { if (n === 'home') drawMission(); if (n === 'item') bump('book', history.state); });
-    on('school', s => bump('school', s.gu + s.name)); on('right', () => bump('right')); on('calcright', () => bump('calc')); on('game', () => bump('game')); on('played', k => bump(k)); on('snack', () => bump('snack')); drawMission();
+    on('person', n => bump('book', 'person' + n)); on('school', s => bump('school', s.gu + s.name)); on('right', () => bump('right')); on('calcright', () => bump('calc')); on('game', () => bump('game')); on('played', k => bump(k)); on('snack', () => bump('snack')); drawMission();
   }
 
   // ── 기록 지키기: 파일로 저장하고 다른 휴대폰에서 불러오기 ──
