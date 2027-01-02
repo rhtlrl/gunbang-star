@@ -23,6 +23,7 @@ const FEATURES = {
   calc: true,      // 계산 로켓
   mission: true,   // 오늘의 미션
   jets: true,      // 전투기 도감, 카드 대결, 경주
+  fly: true,       // 3D 전투기 조종사
   chess: true,     // 체스
   sport: true,     // 스포츠 메뉴 (6종목)
   people: true,    // 인물 도감 (연도별·분야별)
@@ -386,6 +387,8 @@ const SLOTS = { hat: '모자', eyes: '안경', cape: '등에 다는 것', ship: 
   if (FEATURES.dress) tile('👒', '건빵 꾸미기', () => go('dress'), 'me', 1, '별사탕으로 사기');
   if (FEATURES.myFoe) tile('🎨', '내가 그린 적', () => go('foe'), 'me', 4, '우주게임에 넣기');
 
+  // 버전 28: 파일이 빠져서 평면으로 굳은 3D를 한 번 풀어 줌
+  if (!load('fix-3d', 0)) { ['sport-3d', 'chess-3d', 'world-3d'].forEach(k => { if (load(k, true) === false) save(k, true); }); save('fix-3d', 28); }
   // plus.js에서 같이 쓰는 도구
   window.App = { load, save, on, screen, tile, page, clear, earn, spend, say: say2, searchBox, schools, sidoShort, BODY, partsOf, drawBuddy,
     get wearing() { return FEATURES.dress ? wearing : {}; }, get total() { return total; }, get stars() { return stars; }, get been() { return been; }, get owned() { return owned; }, get days() { return days; } };

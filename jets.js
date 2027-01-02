@@ -11,7 +11,7 @@ if (FEATURES.jets) (() => {
     const tail = g.type === '스텔스' ? 'M-46 -5L-54 -21H-40L-22 -8' : 'M-46 -5L-52 -28H-40L-20 -9';
     return `<path class="flame" d="M-48 -5L-70 1L-48 7Z" fill="#ffb13c"/><path d="${tail}Q8 -14 30 -7L58 1L30 7Q-10 11 -46 7Z" fill="${c}" ${line}/><path d="M8 -11Q18 -21 32 -7Z" fill="#cfeaff" ${line}/><path d="M-30 3H16L-24 13Z" fill="#00000038"/>${g.rok ? '<circle cx="-12" cy="-2" r="4.5" fill="#fff"/><path d="M-16.5 -2a4.5 4.5 0 0 1 9 0Z" fill="#e0342f"/><path d="M-16.5 -2a4.5 4.5 0 0 0 9 0Z" fill="#2f5fc4"/>' : ''}`;
   };
-  const art = g => `<svg viewBox="-74 -34 140 56" aria-hidden="true">${plane(g)}</svg>`;
+  const art = g => `<svg viewBox="-74 -34 140 56" aria-hidden="true">${plane(g)}</svg>`; App.jetArt = art;
 
   // ── 도감 ──
   BOOKS.jets = { title: '전투기 도감', thing: '전투기', items: JETS, stories: JET_STORIES, tags: { '🇰🇷 우리 공군': g => !!g.rok },

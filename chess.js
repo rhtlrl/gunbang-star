@@ -55,7 +55,7 @@ if (FEATURES.chess) (() => {
   let V3 = null, loading = null, redraw = null; const want3 = () => load('chess-3d', true), use3 = () => !!V3 && want3(), after = f => use3() ? V3.after(f) : f(), thump = m => { if (!use3()) Sfx.play(m.took ? 'hit' : 'land'); };
   function load3() {
     if (V3 || loading || !want3()) return; loading = new Promise((ok, no) => { if (window.THREE) return ok(); const s = document.createElement('script'); s.src = 'three.min.js?v=160'; s.onload = ok; s.onerror = no; document.head.append(s); });
-    loading.then(() => { V3 = makeChess3D(load('chess-theme', 'wood')); V3.sound = n => Sfx.play(n); V3.words = (w, big) => shout(w, big ? 'big-word' : ''); if (redraw) redraw(); }).catch(() => { V3 = null; save('chess-3d', false); say('3D를 쓸 수 없어서 평면 판으로 보여줄게'); loading = null; if (redraw) redraw(); });
+    loading.then(() => { V3 = makeChess3D(load('chess-theme', 'wood')); V3.sound = n => Sfx.play(n); V3.words = (w, big) => shout(w, big ? 'big-word' : ''); if (redraw) redraw(); }).catch(() => { V3 = null; if (window.THREE && window.makeChess3D) save('chess-3d', false); say('3D를 쓸 수 없어서 평면 판으로 보여줄게'); loading = null; if (redraw) redraw(); });
   }
   function shout(w, cls) { const h = document.querySelector('.chess-3d'); if (!h) return; h.querySelectorAll('.chess-word').forEach(x => x.remove()); const e = add('b', w, 'chess-word ' + cls, h); setTimeout(() => e.remove(), cls ? 2600 : 1100); }
   const rest = () => { if (V3) V3.stop(); };
