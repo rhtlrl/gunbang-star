@@ -62,17 +62,18 @@ if (FEATURES.chess) (() => {
   const put = (m, i, c) => { m[i] = (m[i] ? m[i] + ' ' : '') + c; };
 
   let turn = 0;  // 화면이 바뀌면 숫자가 커져서, 늦게 온 컴퓨터의 수는 버려짐
-  screen('chess', '체스', '<div id="chess-page" class="page"></div>', menu); on('show', n => { if (n !== 'chess') turn++; });
+  screen('chess', '체스', '<div id="chess-page" class="page"></div>', menu); on('show', n => { if (n !== 'chess') { turn++; leave(); } });
   tile('♟️', '체스', () => go('chess'), 'play', 6, '대결하고 배우기');
 
   // ── 첫 화면 ──
   function menu() {
-    turn++; const b = clear(page('chess')), old = load('chess-game', null), wins = load('chess-wins', {});
+    turn++; leave(); const b = clear(page('chess')), old = load('chess-game', null), wins = load('chess-wins', {});
     if (old && old.list.length) { add('button', '▶️ 두던 판 이어하기', 'big', b).onclick = () => begin(old); }
     const done = load('chess-learn', {}), know = LESSONS.filter(l => done[l[0]] >= 2).length, study = cls => { add('button', '🎓 말 배우기 (' + know + ' / 6)', cls, b).onclick = learn; }; if (know < 6) study('big');  // 다 배우기 전에는 맨 위에
     const x = add('div', '', 'box chess-foes', b); add('h3', '🤖 컴퓨터와 대결', '', x); let black = load('chess-black', false); const side = add('div', '', 'chess-side', x), draw = () => { side.innerHTML = ''; [[false, '흰 말 (먼저)'], [true, '검은 말 (나중에)']].forEach(([v, n]) => { const k = add('button', '', v === black ? 'on' : '', side); k.innerHTML = pic(v ? 'n' : 'N'); k.append(n); k.onclick = () => { black = v; save('chess-black', v); draw(); }; }); }; draw();
     FOES.forEach((f, lv) => { if (!lv) return; const k = add('button', '', 'foe', x); add('i', f[0], '', k); const t = add('div', '', '', k); add('b', f[1], '', t); add('small', f[2] + (wins[lv] ? ' · ' + wins[lv] + '번 이김' : ''), '', t); add('span', '⭐' + f[3], '', k); k.onclick = () => begin({ mode: lv, black, list: [] }); });
-    add('button', '👨‍👦 둘이 두기', 'big', b).onclick = () => begin({ mode: 0, black: false, list: [] });
+    const room = load('chess-net', null); add('button', '📱📱 휴대폰 두 대로 둘이 두기', 'big', b).onclick = lobby; if (room && room.peer) add('button', '▶️ ' + room.code + '번 방 다시 들어가기', 'big', b).onclick = () => enter(room);
+    add('button', '👨‍👦 휴대폰 하나로 둘이 두기', 'big', b).onclick = () => begin({ mode: 0, black: false, list: [] });
     const mate = load('chess-mate', []); if (know >= 6) study('big soft');
     add('button', '🧩 한 수 체크메이트 (' + mate.length + ' / ' + MATES.length + ')', 'big soft', b).onclick = puzzles; add('button', '📜 체스 규칙', 'big soft', b).onclick = rules;
   }
@@ -81,53 +82,103 @@ if (FEATURES.chess) (() => {
   // ── 대결 ──
   let g = null;
   function begin(o) {
-    g = { mode: o.mode, black: o.black, face: load('chess-face', false), list: [], past: [C.read(C.START)], keys: [], sel: -1, hint: null, end: '', busy: false }; g.keys = [C.key(g.past[0])];
-    for (const n of o.list) { const m = C.moves(now()).find(m => code(m) === n); if (!m) break; push(m); } look(); if (!g.end && foeTurn()) foe();
+    g = { net: o.net || null, mode: o.mode, black: o.black, face: load('chess-face', false), list: [], past: [C.read(C.START)], keys: [], sel: -1, hint: null, end: '', busy: false }; g.keys = [C.key(g.past[0])];
+    for (const n of o.list) { const m = C.moves(now()).find(m => code(m) === n); if (!m) break; push(m); } look(); if (g.mode && !g.end && foeTurn()) foe();
   }
-  const now = () => g.past[g.past.length - 1], code = m => C.name(m.from) + C.name(m.to) + (m.up || '').toLowerCase(), foeTurn = () => g.mode > 0 && now().w === g.black;
+  const now = () => g.past[g.past.length - 1], code = m => C.name(m.from) + C.name(m.to) + (m.up || '').toLowerCase(), foeTurn = () => (g.mode > 0 || !!g.net) && now().w === g.black;
   function push(m) { const s = C.play(now(), m); g.past.push(s); g.list.push(m); g.keys.push(C.key(s)); g.sel = -1; g.hint = null; g.end = C.over(s, g.keys); }
-  const keep = () => save('chess-game', g.end ? null : { mode: g.mode, black: g.black, list: g.list.map(code) });
+  const keep = () => g.net ? keepNet() : save('chess-game', g.end ? null : { mode: g.mode, black: g.black, list: g.list.map(code) });
   function gone(whiteSide) { const l = g.list.filter(m => m.took && C.white(m.took) === whiteSide).map(m => m.took); return l.sort((a, z) => C.WORTH[z.toUpperCase()] - C.WORTH[a.toUpperCase()]); }
   function look(moved) {
     const b = page('chess'), top = b.scrollTop; clear(b); const s = now(), last = g.list[g.list.length - 1], mark = {}, mine = !g.end && !g.busy && !foeTurn();
     if (last) { put(mark, last.from, 'last'); put(mark, last.to, 'last'); } if (C.check(s)) put(mark, s.b.indexOf(s.w ? 'K' : 'k'), 'check'); if (g.hint) { put(mark, g.hint.from, 'hint'); put(mark, g.hint.to, 'hint'); }
     if (g.sel >= 0) { put(mark, g.sel, 'sel'); const seen = new Set(); C.moves(s).filter(m => m.from === g.sel && !seen.has(m.to) && seen.add(m.to)).forEach(m => put(mark, m.to, m.took ? 'eat' : 'go')); }
-    if (load('chess-eye', false) && !g.end && (g.mode === 0 || mine)) s.b.forEach((p, i) => { if (p && C.white(p) === s.w && p.toUpperCase() !== 'K' && risky(s, i)) put(mark, i, 'danger'); });
-    const head = add('p', '', 'chess-say', b), who = g.mode ? FOES[g.mode] : null, low = g.mode && g.black;
-    head.textContent = g.end ? ending() : g.busy || foeTurn() ? who[0] + ' ' + who[1] + ' 생각 중...' : (C.check(s) ? '체크! 왕을 지켜! ' : '') + (g.mode ? '네 차례야' : (s.w ? '흰 말' : '검은 말') + ' 차례');
+    if (load('chess-eye', false) && !g.end && (!g.mode && !g.net || mine)) s.b.forEach((p, i) => { if (p && C.white(p) === s.w && p.toUpperCase() !== 'K' && risky(s, i)) put(mark, i, 'danger'); });
+    const head = add('p', '', 'chess-say', b), who = g.mode ? FOES[g.mode] : g.net ? ['📱', '상대'] : null, low = who && g.black;
+    head.textContent = g.end ? ending() : g.net && !g.net.here ? '📡 상대를 기다리는 중...' : g.busy || foeTurn() ? who[0] + ' ' + who[1] + (g.net ? ' 차례야' : ' 생각 중...') : (C.check(s) ? '체크! 왕을 지켜! ' : '') + (who ? '네 차례야' : (s.w ? '흰 말' : '검은 말') + ' 차례');
     const row = (w, n) => { const r = add('div', '', 'chess-gone', b); add('small', n, '', r); const t = add('div', '', '', r); t.innerHTML = gone(w).map(pic).join(''); };
-    row(!low, g.mode ? who[0] + ' ' + who[1] : '검은 말'); const e = board(b, s, { flip: low, mark, face: !g.mode && g.face, tap }); row(!!low, g.mode ? '🍪 나' : '흰 말');
+    row(!low, who ? who[0] + ' ' + who[1] : '검은 말'); const e = board(b, s, { flip: low, mark, face: !g.mode && g.face, tap }); row(!!low, who ? '🍪 나' : '흰 말');
     if (moved && last) { slide(e, last.from, last.to); if (last.rook) slide(e, last.rook[0], last.rook[1]); }
     const bar = add('div', '', 'chess-bar', b), k = (t, f, off, sel) => { const x = add('button', t, sel ? 'on' : '', bar); x.onclick = f; x.disabled = !!off; };
-    if (g.end) { bar.remove(); add('button', '한 판 더', 'big', b).onclick = () => begin({ mode: g.mode, black: g.black, list: [] }); }
+    if (g.end) { bar.remove(); add('button', g.net ? '한 판 더 (색 바꾸기)' : '한 판 더', 'big', b).onclick = () => g.net ? again() : begin({ mode: g.mode, black: g.black, list: [] }); }
     else {
-      k('↩️ 무르기', undo, g.busy || g.list.length < (g.mode ? 1 + g.black + 0 : 1)); k('💡 도움', tip, !mine && g.mode);
+      if (g.net) { const own = last && foeTurn(); k(g.net.ask ? '⏳ 물어보는 중' : '🙏 무르기 부탁', () => { g.net.ask = g.net.rev; tell(); look(); }, !own || g.net.ask || !g.net.here); } else { k('↩️ 무르기', undo, g.busy || g.list.length < (g.mode ? 1 + g.black + 0 : 1)); k('💡 도움', tip, !mine && g.mode); }
       k('👀 위험', () => { save('chess-eye', !load('chess-eye', false)); look(); say(load('chess-eye', false) ? '위험한 내 말이 주황색으로 보여' : '위험 표시를 껐어'); }, false, load('chess-eye', false));
-      if (!g.mode) k('🔄 마주 앉기', () => { g.face = !g.face; save('chess-face', g.face); look(); }, false, g.face);
+      if (!who) k('🔄 마주 앉기', () => { g.face = !g.face; save('chess-face', g.face); look(); }, false, g.face);
     }
+    if (g.net) { const r = add('div', '', 'chess-face', b); FACES.forEach((f, i) => { add('button', f, '', r).onclick = () => { g.net.face = [(g.net.face[0] || 0) + 1, i]; tell(); pop(f, true); }; }); add('p', g.net.code + '번 방' + (g.net.line ? '' : ' · 인터넷에 연결하는 중...'), 'chess-room', b); }
     back(b, menu); b.scrollTop = top;
   }
   // 상대가 잡을 수 있는데 지켜주는 말이 없거나, 더 값싼 말에게 잡힐 때
   function risky(s, i) { const w = s.w, eat = C.rough({ ...s, w: !w, ep: -1 }, true).filter(m => m.to === i && !C.check(C.play({ ...s, w: !w }, m), !w)); if (!eat.length) return false; if (eat.some(m => C.WORTH[s.b[m.from].toUpperCase()] < C.WORTH[s.b[i].toUpperCase()] && s.b[m.from].toUpperCase() !== 'K')) return true; return !C.hit(s.b, i, w); }
-  function ending() { const w = now().w; return g.end === 'mate' ? '체크메이트! ' + (g.mode ? w === g.black ? '🏆 네가 이겼어!' : '이번엔 졌어. 다시 해보자!' : '🏆 ' + (w ? '검은' : '흰') + ' 말이 이겼어!') : '비겼어! ' + { stale: '움직일 수 있는 말이 없어 (스테일메이트)', bare: '남은 말로는 아무도 못 이겨', fifty: '50번씩 두는 동안 잡은 말이 없어', three: '똑같은 모양이 세 번 나왔어' }[g.end]; }
+  function ending() { const w = now().w; return g.end === 'mate' ? '체크메이트! ' + (g.mode || g.net ? w === g.black ? '🏆 네가 이겼어!' : '이번엔 졌어. 다시 해보자!' : '🏆 ' + (w ? '검은' : '흰') + ' 말이 이겼어!') : '비겼어! ' + { stale: '움직일 수 있는 말이 없어 (스테일메이트)', bare: '남은 말로는 아무도 못 이겨', fifty: '50번씩 두는 동안 잡은 말이 없어', three: '똑같은 모양이 세 번 나왔어' }[g.end]; }
   function tap(i) {
     if (g.end || g.busy || foeTurn()) return; const s = now(), l = C.moves(s).filter(m => m.from === g.sel && m.to === i);
     if (l.length > 1) return choose(s.w, up => act(l.find(m => m.up.toUpperCase() === up))); if (l.length) return act(l[0]);
     const p = s.b[i]; if (p && C.white(p) === s.w && i !== g.sel) { g.sel = i; if (!C.moves(s).some(m => m.from === i)) say(C.check(s) ? '지금은 왕부터 지켜야 해!' : '이 ' + josa(NAME[p.toUpperCase()], '은', '는') + ' 지금 갈 곳이 없어'); } else g.sel = -1; look();
   }
   function choose(w, done) { const o = add('div', '', 'chess-up', $('chess-screen')), x = add('div', '', 'box', o); add('h3', '🎉 변신! 무엇으로 바꿀까?', '', x); const r = add('div', '', '', x); 'QRBN'.split('').forEach(t => { const k = add('button', '', '', r); k.innerHTML = pic(w ? t : t.toLowerCase()); k.append(NAME[t]); k.onclick = () => { o.remove(); done(t); }; }); o.onclick = e => { if (e.target === o) o.remove(); }; on('show', () => o.remove()); }
-  function act(m) { push(m); Sfx.play(m.took ? 'hit' : 'land'); keep(); if (g.end) finish(); look(true); if (!g.end && foeTurn()) foe(); }
+  function act(m) { push(m); Sfx.play(m.took ? 'hit' : 'land'); keep(); if (g.net) { g.net.rev++; g.net.ask = 0; keep(); tell(); } if (g.end) finish(); look(true); if (g.mode && !g.end && foeTurn()) foe(); }
   function foe() {
     const id = ++turn; g.busy = true; page('chess').querySelector('.chess-say').textContent = FOES[g.mode][0] + ' ' + FOES[g.mode][1] + ' 생각 중...';
     setTimeout(() => { if (id !== turn) return; const m = C.think(now(), g.mode, g.keys); g.busy = false; push(m); Sfx.play(m.took ? 'hit' : 'land'); keep(); if (g.end) finish(); look(true); }, 450);
   }
-  function undo() { if (g.busy) return; const pop = () => { g.past.pop(); g.keys.pop(); g.list.pop(); }; pop(); if (g.mode && foeTurn()) { if (g.list.length) pop(); } g.sel = -1; g.hint = null; keep(); look(); if (foeTurn()) foe(); }
+  function undo() { if (g.busy) return; const pop = () => { g.past.pop(); g.keys.pop(); g.list.pop(); }; pop(); if (g.mode && foeTurn()) { if (g.list.length) pop(); } g.sel = -1; g.hint = null; keep(); look(); if (g.mode && foeTurn()) foe(); }
   function tip() { if (g.busy) return; const id = ++turn; g.busy = true; page('chess').querySelector('.chess-say').textContent = '💡 좋은 수를 찾는 중...'; setTimeout(() => { if (id !== turn) return; g.busy = false; g.hint = C.hint(now(), g.keys); g.sel = -1; look(); const p = josa(NAME[now().b[g.hint.from].toUpperCase()], '을', '를'); page('chess').querySelector('.chess-say').textContent = '💡 ' + p + ' 초록 칸으로!'; }, 60); }
   function finish() {
     emit('played', 'chess'); if (g.end !== 'mate') { emit('same'); if (g.mode) earn(1, '체스'); return; }
-    if (!g.mode) { emit('win'); Sfx.play('win'); earn(2, '체스'); return; } if (now().w !== g.black) { Sfx.play('wrong'); return; }
+    if (g.net && now().w !== g.black) { Sfx.play('wrong'); earn(1, '체스'); return; } if (!g.mode) { emit('win'); Sfx.play('win'); earn(2, '체스'); return; } if (now().w !== g.black) { Sfx.play('wrong'); return; }
     const w = load('chess-wins', {}); w[g.mode] = (w[g.mode] || 0) + 1; save('chess-wins', w); emit('win'); Sfx.play('win'); earn(FOES[g.mode][3], '체스 승리');
   }
+
+  // ── 휴대폰 두 대로 두기 ──
+  // 서로 "지금 판 전체"를 보내고, 숫자 rev가 더 큰 쪽이 맞는 판. 그래서 잠깐 끊겨도 다시 만나면 저절로 맞춰짐
+  const FACES = ['👍', '😮', '😂', '😭', '🔥', '❤️']; let room = null, current = null, beat = 0, awake = null;
+  const keepNet = () => { if (!g || !g.net) return; const n = g.net; save('chess-net', { code: n.code, host: n.host, me: n.me, peer: n.peer, rev: n.rev, no: n.no, list: g.list.map(code) }); };
+  function leave() { clearInterval(beat); if (room) { room.close(); room = null; } current = null; if (g && g.net) g.net = null; if (awake) { awake.release().catch(() => {}); awake = null; } document.querySelectorAll('.chess-ask').forEach(x => x.remove()); }
+  const newId = () => Math.random().toString(36).slice(2, 10);
+  function lobby() {
+    turn++; leave(); const b = clear(page('chess')), x = add('div', '', 'box', b); add('h3', '📱📱 휴대폰 두 대로 두기', '', x); add('p', '두 사람 모두 이 앱을 열고, 한 명만 방을 만들어. 나온 숫자 4개를 다른 사람이 누르면 시작! 인터넷이 필요해.', '', x);
+    add('button', '🏠 내가 방 만들기', 'big', b).onclick = () => enter({ code: String(1000 + Math.floor(Math.random() * 9000)), host: true, me: newId(), peer: '', rev: 0, no: 1, list: [] });
+    const y = add('div', '', 'box', b); add('h3', '🚪 숫자 넣고 들어가기', '', y); let num = ''; const s = add('div', '', 'chess-code', y), pad = add('div', '', 'chess-pad', y), draw = () => { s.textContent = num.padEnd(4, '·').split('').join(' '); }; draw();
+    ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '⌫'].forEach(k => { const q = add('button', k, '', pad); if (!k) { q.disabled = true; q.style.visibility = 'hidden'; return; } if (k === '⌫') q.setAttribute('aria-label', '지우기'); q.onclick = () => { num = k === '⌫' ? num.slice(0, -1) : (num + k).slice(0, 4); draw(); if (num.length === 4) { const c = num; setTimeout(() => { if (num === c && y.isConnected) enter({ code: c, host: false, me: newId(), peer: '', rev: 0, no: 1, list: [] }); }, 250); } }; }); back(b, menu);
+  }
+  // 첫 판은 방을 만든 사람이 흰 말(먼저), 그다음부터 번갈아
+  const blackAt = (host, no) => host === (no % 2 === 0);
+  function enter(o) {
+    turn++; leave(); const net = { code: o.code, host: o.host, me: o.me, peer: o.peer, rev: o.rev, no: o.no, here: false, seen: 0, line: 0, ask: 0, nope: 0, face: [0, 0], heard: null }, t0 = Date.now(); let started = false;
+    const start = list => { started = true; begin({ mode: 0, black: blackAt(net.host, net.no), list, net }); };
+    if (o.peer) start(o.list); else waiting('');
+    function waiting(msg) { const b = clear(page('chess')), x = add('div', '', 'box chess-wait', b); add('h3', net.host ? '🏠 방을 만들었어!' : '🚪 ' + net.code + '번 방', '', x); if (net.host) { add('p', '다른 휴대폰에서 이 숫자를 눌러', '', x); add('div', net.code.split('').join(' '), 'chess-code', x); } add('p', msg || (net.line ? net.host ? '⏳ 상대가 들어오기를 기다리는 중...' : '🔎 방을 찾는 중...' : '📡 인터넷에 연결하는 중...'), '', x); back(b, lobby, '← 그만두기'); }
+    room = openRoom('gunbang-star/chess1/' + net.code, net.me, m => { if (room && current === net) hear(m); }, n => { if (current !== net) return; const was = net.line; net.line = n; if (n && n !== was) tell(); if (!started) waiting(''); else if (!was !== !n) look(); }); current = net;
+    try { navigator.wakeLock?.request('screen').then(w => { if (room && current === net) awake = w; else w.release(); }).catch(() => {}); } catch {}
+    beat = setInterval(() => { tell(); if (net.here && Date.now() - net.seen > 13000) { net.here = false; look(); } if (!started && !net.host && net.line && Date.now() - t0 > 12000) waiting('그런 방을 못 찾았어. 숫자가 맞는지, 상대가 방을 열어 두었는지 봐줘'); if (!started && !net.line && Date.now() - t0 > 12000) waiting('연결이 안 돼. 인터넷을 확인해줘'); }, 4000);
+    function hear(m) {
+      if (typeof m.id !== 'string' || m.id.length > 12 || m.host === net.host || typeof m.host !== 'boolean') return;
+      if (net.peer ? m.id !== net.peer : false) { if (net.host && !m.to) room.send({ host: true, to: m.id, full: true }); return; }  // 세 번째 사람은 못 들어옴
+      if (m.to && m.to !== net.me) return; if (m.full) { if (!started) { leave(); const b = clear(page('chess')); add('p', '이 방은 이미 두 명이 두고 있어!', 'chess-say', b); back(b, lobby, '← 다른 방'); } return; }
+      if (!net.host && !m.to && !net.peer) { net.seen = Date.now(); return; }  // 방 주인이 나를 알아볼 때까지 기다림
+      const fresh = !net.peer, back0 = !net.here; net.peer = m.id; net.seen = Date.now(); net.here = true;
+      if (!started) { start([]); emit('ding'); say('연결됐어! 시작하자 🎉'); keepNet(); tell(); } const before = net.rev, l = Array.isArray(m.list) && m.list.length < 700 && m.list.every(s => typeof s === 'string' && /^[a-h][1-8][a-h][1-8][qrbn]?$/.test(s)) ? m.list : null;
+      if (l && Number.isInteger(m.rev) && Number.isInteger(m.no) && m.rev > net.rev && m.rev < 1e6 && m.no >= net.no && m.no < 1e5) take(m, l); if (m.rev < net.rev || fresh || back0) tell();
+      if (Array.isArray(m.face) && Number.isInteger(m.face[0]) && FACES[m.face[1]]) { if (net.heard !== null && m.face[0] > net.heard) { pop(FACES[m.face[1]], false); Sfx.play('ding'); } net.heard = m.face[0]; }
+      if (m.ask && m.ask === net.rev && net.nope !== net.rev && !g.end && !foeTurn() && !document.querySelector('.chess-ask')) asked(); if (net.ask && m.nope === net.ask) { net.ask = 0; say('상대가 그냥 두자고 했어'); look(); } if (back0 && net.rev === before) look();
+    }
+    // 상대가 보낸 판이 규칙에 맞을 때만 받아들임
+    function take(m, l) {
+      const same = m.no === net.no; if (!same && !g.end && g.list.length) return; const past = [C.read(C.START)], keys = [C.key(past[0])], list = []; let end = ''; for (const n of l) { if (end) return; const s = past[past.length - 1], k = C.moves(s).find(x => code(x) === n); if (!k) return; const z = C.play(s, k); past.push(z); keys.push(C.key(z)); list.push(k); end = C.over(z, keys); }
+      const mineList = g.list.map(code), grew = same && l.length === mineList.length + 1 && mineList.every((c, i) => c === l[i]), old = g.end; net.rev = m.rev; net.no = m.no; net.ask = 0; document.querySelectorAll('.chess-ask, .chess-up').forEach(x => x.remove()); Object.assign(g, { past, keys, list, end, black: blackAt(net.host, net.no), sel: -1, hint: null }); keepNet();
+      if (grew) Sfx.play(list[list.length - 1].took ? 'hit' : 'land'); else if (!same) say('새 판 시작! 이번엔 ' + (g.black ? '검은 말' : '흰 말(먼저)') + '이야'); else if (l.length < mineList.length) say('한 수 물렀어'); if (end && !old) finish(); look(grew);
+    }
+  }
+  function tell() { if (!room || !current) return; const n = current, on = g && g.net === n; room.send({ host: n.host, to: n.peer || undefined, rev: n.rev, no: n.no, list: on ? g.list.map(code) : [], face: n.face, ask: n.ask, nope: n.nope }); }
+  function again() { const n = g.net; n.no++; n.rev++; n.ask = 0; begin({ mode: 0, black: blackAt(n.host, n.no), list: [], net: n }); keep(); tell(); say('이번엔 ' + (g.black ? '검은 말' : '흰 말(먼저)') + '이야'); }
+  function asked() {
+    const n = g.net, rev = n.rev, o = add('div', '', 'chess-up chess-ask', $('chess-screen')), x = add('div', '', 'box', o); add('h3', '🙏 상대가 한 수 무르고 싶대', '', x); const r = add('div', '', 'two', x);
+    add('button', '좋아!', '', r).onclick = () => { o.remove(); if (g.net !== n || n.rev !== rev) return; g.past.pop(); g.keys.pop(); g.list.pop(); g.end = ''; g.sel = -1; n.rev++; keep(); tell(); look(); }; add('button', '그냥 두자', '', r).onclick = () => { o.remove(); n.nope = rev; tell(); };
+  }
+  function pop(f, mine) { const e = add('div', f, 'chess-pop' + (mine ? ' mine' : ''), $('chess-screen')); setTimeout(() => e.remove(), 1700); }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && room) { room.wake(); tell(); } });
 
   // ── 말 배우기 ──
   function learn() {
