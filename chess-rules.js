@@ -106,3 +106,5 @@ const CHESS = (() => {
   return { START, read, play, moves, rough, check, hit, over, key, think, hint, white, name, at, WORTH, NEAR };
 })();
 if (typeof module !== 'undefined') module.exports = CHESS;
+// 화면 뒤에서 따로 생각할 때 (chess.js의 brain)
+if (typeof document === 'undefined' && typeof postMessage === 'function') onmessage = e => { const [n, what, s, level, keys] = e.data; postMessage([n, what === 'hint' ? CHESS.hint(s, keys) : CHESS.think(s, level, keys)]); };

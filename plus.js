@@ -18,6 +18,9 @@ const Sfx = (() => {
     wrong: () => tone(260, 170, 0, .28, 'triangle', .08), coin: () => { tone(980, 980, 0, .07, 'square', .025); tone(1310, 1310, .07, .16, 'square', .025); },
     jump: () => tone(330, 720, 0, .16, 'triangle', .06), land: () => tone(180, 120, 0, .07, 'sine', .06), hit: () => tone(300, 70, 0, .4, 'sawtooth', .05),
     fire: () => { tone(420, 90, 0, .22, 'triangle', .11); noise(.12, 900, .05); }, boom: () => { tone(150, 40, 0, .5, 'sine', .16); noise(.4, 500, .12); },
+    clack: () => { tone(900, 380, 0, .05, 'triangle', .07); noise(.04, 2600, .06); }, clop: () => { tone(260, 140, 0, .09, 'triangle', .1); noise(.06, 1200, .08); }, roll: () => noise(.45, 320, .13), whoosh: () => tone(240, 760, 0, .28, 'sine', .035), bonk: () => { tone(520, 190, 0, .13, 'square', .045); noise(.06, 1500, .07); },
+    stomp: () => { tone(130, 38, 0, .4, 'sine', .2); noise(.25, 420, .17); }, zap: () => [0, .07, .14, .2].forEach((a, i) => tone(1700 - i * 250, 240, a, .09, 'sawtooth', .035)), magic: () => [784, 988, 1175, 1568, 1976].forEach((f, i) => tone(f, f * 1.01, i * .075, .22, 'sine', .04)), check: () => { tone(740, 740, 0, .12, 'square', .03); tone(740, 740, .16, .2, 'square', .03); },
+    drum: () => { for (let i = 0; i < 14; i++) tone(95 + i * 2, 55, i * .105, .09, 'triangle', .05 + i * .006); }, cheer: () => [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tone(f, f, i * .12, .26, 'triangle', .065)), firework: () => { tone(300, 1300, 0, .2, 'sine', .025); noise(.35, 1800, .05); }, star: () => { tone(1047, 1047, 0, .08, 'triangle', .06); tone(1568, 1568, .08, .2, 'triangle', .06); },
     flip: () => tone(420, 560, 0, .06, 'triangle', .05), win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, f, i * .11, .28, 'triangle', .07))
   };
   // 배경음악: 숫자는 음 높이(0이 도), 점은 쉼
